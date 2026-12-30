@@ -338,6 +338,13 @@ to wrap such a chain in `check(..)`. Path objects are not
 accepted: `violationOn(..).extractingPropertyPath()` verifies a path node by node.
 . `AbstractConstraintViolationExceptionAssert`: make `extractingConstraintViolations()` return the violation-set
   assertion instead of `CollectionAssert`. This changes the API, so it belongs in 0.8.
++
+Done without a break, in 0.7.3: a new `extractingViolations()`, named as `AbstractBeanAssert`'s, returns the
+violation-set assertion, and `extractingConstraintViolations()` is deprecated, not for removal. Its root bean type is
+`?`: the violations of an exception may be of beans of several types. Removing the old method in 0.8 is optional, and a
+break: decide then, and exclude it by name from the compatibility check until 0.8 is the baseline. Its own
+`hasViolationOn(path)` stays as it is, its failure showing the exception; the other checks are one
+`extractingViolations()` away.
 
 Names follow this project's style, e.g. `hasViolationOn(..)`, which the exception assertion already has.
 

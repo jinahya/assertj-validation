@@ -23,6 +23,7 @@ package com.github.jinahya.assertj.validation;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import org.assertj.core.api.AbstractThrowableAssert;
+import org.assertj.core.api.AssertFactory;
 import org.assertj.core.api.CollectionAssert;
 
 import java.util.List;
@@ -33,9 +34,10 @@ import java.util.Set;
  * An abstract assertion class for verifying {@link ConstraintViolationException} values, which is what a framework
  * throws when it, rather than the test, triggers validation.
  * <p>
- * The violations of an exception may come from beans of different types, so they are verified as a collection of
- * {@code ConstraintViolation<?>} rather than through {@link AbstractIterableOfConstraintViolationsAssert}, whose root
- * bean type is fixed.
+ * The violations of an exception may come from beans of different types, while
+ * {@link AbstractIterableOfConstraintViolationsAssert} is typed for one root bean type: {@link #extractingViolations()}
+ * returns one with that type unknown, {@code ?}, which verifies the violations by property path, constraint and
+ * message whatever their beans.
  *
  * @param <SELF> self type parameter
  * @author Jin Kwon &lt;onacit_at_gmail.com&gt;
@@ -61,12 +63,61 @@ public abstract class AbstractConstraintViolationExceptionAssert<
     // ------------------------------------------------------------------------------------------ constraintViolations
 
     /**
+     * Returns an assertion on the {@code actual} exception's
+     * {@link ConstraintViolationException#getConstraintViolations() constraintViolations}, with what the assertion on
+     * a set of violations verifies, such as {@code hasViolationOn(path, constraint)} and {@code violationOn(path)}.
+     * {@snippet lang = "java" id = "extractingViolations":
+     * assertThatConstraintViolationException(thrown)
+     *         .extractingViolations()
+     *         .hasViolationsOnlyOn("register.arg0.name")
+     *         .violationOn("register.arg0.name")
+     *         .hasConstraint(NotBlank.class);
+     *}
+     * <p>
+     * The returned assertion carries this assertion object's description, overriding message and representation. Its
+     * root bean type is unknown: the violations of an exception may be of beans of several types.
+     *
+     * @return an assertion on the {@code actual} exception's constraint violations; on {@code null} when the exception
+     *         carries no set of violations.
+     * @throws AssertionError when the {@code actual} is {@code null}.
+     * @see ConstraintViolationException#getConstraintViolations()
+     */
+    @CheckReturnValue
+    public AbstractIterableOfConstraintViolationsAssert<?, ?> extractingViolations() {
+        final AssertFactory<Set<ConstraintViolation<?>>, AbstractIterableOfConstraintViolationsAssert<?, ?>> factory =
+                AbstractConstraintViolationExceptionAssert::assertThatViolations;
+        return isNotNull()
+                .extracting(ConstraintViolationException::getConstraintViolations, factory);
+    }
+
+    /**
+     * Creates an assertion on specified violations of an exception.
+     * <p>
+     * The assertion is typed for violations of one root bean type, which the violations of an exception need not
+     * share. The cast is not sound in itself: a {@code ConstraintViolation<User>} is no
+     * {@code ConstraintViolation<Object>}, and its {@code getRootBeanClass()} would claim {@code Class<Object>} while
+     * returning {@code User.class}. It is contained by returning the assertion with its root bean type unknown,
+     * {@code ?}: no caller can then pass a value or a class as one of {@code Object}, and the checks that take one,
+     * such as {@code hasRootBean(..)} and {@code hasRootBeanClass(..)}, only compare it.
+     *
+     * @param violations the violations; may be {@code null}.
+     * @return an assertion on {@code violations}.
+     */
+    @SuppressWarnings({"unchecked"})
+    private static AbstractIterableOfConstraintViolationsAssert<?, ?> assertThatViolations(
+            final Set<ConstraintViolation<?>> violations) {
+        return new IterableOfConstraintViolationsAssert<>((Set<ConstraintViolation<Object>>) (Set<?>) violations);
+    }
+
+    /**
      * Extracts an assertion for verifying the {@code actual} exception's
-     * {@link ConstraintViolationException#getConstraintViolations() constraintViolations}.
+     * {@link ConstraintViolationException#getConstraintViolations() constraintViolations}, as a plain collection.
      *
      * @return a collection assertion for the {@code actual} exception's constraint violations.
      * @see ConstraintViolationException#getConstraintViolations()
+     * @deprecated Use {@link #extractingViolations()}, which verifies the violations by property path and constraint.
      */
+    @Deprecated(since = "0.7.3")
     @CheckReturnValue
     public CollectionAssert<ConstraintViolation<?>> extractingConstraintViolations() {
         return isNotNull()

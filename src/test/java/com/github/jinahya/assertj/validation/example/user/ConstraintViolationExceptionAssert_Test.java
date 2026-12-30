@@ -22,6 +22,7 @@ package com.github.jinahya.assertj.validation.example.user;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;
@@ -65,7 +66,7 @@ class ConstraintViolationExceptionAssert_Test {
     void hasViolationOn__noViolations() {
         final var empty = new ConstraintViolationException(Set.of());
         assertThatConstraintViolationException(empty)
-                .extractingConstraintViolations()
+                .extractingViolations()
                 .isEmpty();
         assertThatThrownBy(() -> assertThatConstraintViolationException(empty).hasViolationOn("name"))
                 .isInstanceOf(AssertionError.class);
@@ -76,6 +77,31 @@ class ConstraintViolationExceptionAssert_Test {
     }
 
     @Test
+    void extractingViolations__() {
+        assertThatConstraintViolationException(exception(User.of(null, 0)))
+                .extractingViolations()
+                .hasViolationsOnlyOn(User.PROPERTY_NAME_NAME)
+                .hasViolationOn(User.PROPERTY_NAME_NAME, jakarta.validation.constraints.NotBlank.class)
+                .violationOn(User.PROPERTY_NAME_NAME)
+                .hasMessageTemplate("{jakarta.validation.constraints.NotBlank.message}");
+    }
+
+    @DisplayName("extractingViolations() of an exception without a set of violations is on null")
+    @Test
+    void extractingViolations__nullSet() {
+        assertThatConstraintViolationException(new ConstraintViolationException(null))
+                .extractingViolations()
+                .isNull();
+        assertThatThrownBy(() -> assertThatConstraintViolationException(new ConstraintViolationException(null))
+                .extractingViolations()
+                .hasViolationOn("name"))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("Expecting actual not to be null");
+    }
+
+    @DisplayName("the deprecated extractingConstraintViolations() still works")
+    @Test
+    @SuppressWarnings({"deprecation"})
     void extractingConstraintViolations__() {
         assertThatConstraintViolationException(exception(User.of(null, 0)))
                 .extractingConstraintViolations()
@@ -88,7 +114,7 @@ class ConstraintViolationExceptionAssert_Test {
     void null__() {
         assertThatThrownBy(() -> assertThatConstraintViolationException(null).hasViolationOn("name"))
                 .isInstanceOf(AssertionError.class);
-        assertThatThrownBy(() -> assertThatConstraintViolationException(null).extractingConstraintViolations())
+        assertThatThrownBy(() -> assertThatConstraintViolationException(null).extractingViolations())
                 .isInstanceOf(AssertionError.class);
     }
 

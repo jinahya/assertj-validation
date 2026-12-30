@@ -133,7 +133,7 @@ class Navigation_Contract_Test {
                 navigation("exception -> violations",
                            c -> ((AbstractConstraintViolationExceptionAssert<?>) c.apply(
                                    assertThatConstraintViolationException(new ConstraintViolationException(violations))))
-                                   .extractingConstraintViolations()),
+                                   .extractingViolations()),
                 navigation("path -> node",
                            c -> pathAssert(c, violation).extractingNode(0)),
                 navigation("path -> propertyNode",
@@ -212,6 +212,16 @@ class Navigation_Contract_Test {
         softly.proxy(com.github.jinahya.assertj.validation.IterableOfConstraintViolationsAssert.class, Iterable.class,
                      null)
                 .first();
+        org.assertj.core.api.Assertions.assertThat(softly.errorsCollected()).hasSize(1);
+    }
+
+    @org.junit.jupiter.api.DisplayName("a soft navigation to the violations of a null exception is collected once")
+    @org.junit.jupiter.api.Test
+    void should_collect_a_failed_soft_violations_navigation_from_null() {
+        final var softly = new org.assertj.core.api.SoftAssertions();
+        softly.proxy(com.github.jinahya.assertj.validation.ConstraintViolationExceptionAssert.class,
+                     jakarta.validation.ConstraintViolationException.class, null)
+                .extractingViolations();
         org.assertj.core.api.Assertions.assertThat(softly.errorsCollected()).hasSize(1);
     }
 

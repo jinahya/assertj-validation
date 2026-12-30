@@ -1,0 +1,409 @@
+= assertj-validation vs. AssertJ Jakarta (Validation module)
+:toc:
+:toclevels: 2
+:icons: font
+:source-language: java
+
+Analysis for https://github.com/jinahya/assertj-validation/issues/35[issue #35],
+_AssertJ Jakarta also asserts on constraint violations: could we divide the work?_
+
+Compared: this repository at `0.7.3-SNAPSHOT` (branch `develop`, `592bb23`) and
+https://github.com/dan323/assertj-jakarta[dan323/assertj-jakarta] module `assertj-jakarta-validation` at
+`0.2.0-SNAPSHOT` (`a2e0e8c`, 2026-12-27).
+
+== Summary
+
+The two libraries start from different subjects.
+
+* This project starts from what Bean Validation validates: the *bean* (`Validator.validate(T)`), its properties and
+  values, the parameters and return values of executables, and the metadata. Violations appear as the evidence of a
+  failed check, or as something to navigate into.
+* AssertJ Jakarta's Validation module starts from the *violations*. Every entry point of its `Assertions` takes a
+  `Set<ConstraintViolation<T>>`, a `ConstraintViolation<T>` or a `ConstraintViolationException`. Nothing takes a bean,
+  a `Validator` or a `ValidatorFactory`: the test validates, or a container does, and hands the result in.
+
+They overlap only where this project's bean assertions hand over to violations. There, AssertJ Jakarta has a few
+conveniences this project lacks; this project's assertion for a set of violations has no methods of its own.
+
+Recommendation: no merge. Keep this project's subject and structure, and add the few missing result-side assertions
+in its own style.
+
+== The issue
+
+The maintainer of AssertJ Jakarta (`io.github.dan323:assertj-jakarta-*`) points out that the AssertJ team noticed the
+overlap (https://github.com/orgs/assertj/discussions/4595[assertj discussion #4595]) and offers either:
+
+* each library keeps to its own part, and their docs point to each other; or
+* they move their whole Validation module into this library.
+
+AssertJ Jakarta is a multi-module project: Validation, JSON Processing, RESTful Web Services and (from 0.2.0) Mail.
+
+== Size and setup
+
+[cols="1,2,2",options="header"]
+|===
+| | assertj-validation (this repository) | assertj-jakarta-validation
+
+| Version
+| `0.7.3-SNAPSHOT`, released on Maven Central
+| `0.2.0-SNAPSHOT`, new
+
+| Main code
+| 72 types, about 8.7k lines
+| 6 classes in `api`, 11 in `error`
+
+| What it covers
+| Running validation, `ConstraintViolation`, `Path` and its nodes, every descriptor type
+| Results only: one violation, a set of violations, the exception
+
+| Entry point
+| `ValidationAssertions.assertThatBean(..)`, `assertThatConstraintViolations(..)`, …;
+  BDD (`ValidationBDDAssertions`) and `WithValidationAssertions`
+| `Assertions.assertThat(..)` overloads
+
+| Structure
+| Abstract/concrete pairs (`SELF` type), one package
+| Concrete classes only; `api` and `error` packages, one `ErrorMessageFactory` per message
+
+| Java
+| 17 or later
+| 17 or later
+
+| AssertJ
+| 3.27.7 or later; 4.0.0-M1 tested
+| 3.19.0 to 3.27.7; AssertJ 4 not supported yet
+
+| Jakarta Validation
+| 3.0 and 3.1 (EE 10 and 11)
+| EE 10 and 11
+|===
+
+== Where they overlap
+
+=== One violation
+
+Both have `hasMessage`, `hasMessageTemplate` and `hasInvalidValue`.
+
+This project also covers the root bean, root bean class, leaf bean, executable parameters and return value, the
+property path, the constraint descriptor and unwrapping.
+
+AssertJ Jakarta has one assertion this project lacks:
+
+[source]
+----
+assertThat(violation).hasConstraint(Email.class);
+----
+
+Here the same check takes `extractingConstraintDescriptor().extractingAnnotation()…`.
+
+=== The exception
+
+Both cover `ConstraintViolationException`, and both are thin.
+
+* This project: `hasViolationOn(path)`, and `extractingConstraintViolations()`. The latter returns a plain
+  `CollectionAssert`, not this project's own violation-set assertion, so the set methods don't carry over.
+* AssertJ Jakarta: `constraintViolations()`, which returns its full violation-set assertion.
+
+== Where AssertJ Jakarta is strong and this project is thin
+
+`AbstractIterableOfConstraintViolationsAssert` declares *no methods of its own*: it has only what it inherits from
+`AbstractIterableAssert`. The README's own example works around this:
+
+[source]
+----
+assertThatConstraintViolations(violations)
+        .filteredOn(v -> v.getPropertyPath().toString().equals("name"))
+        .first()
+        .hasMessageTemplate("{jakarta.validation.constraints.NotBlank.message}");
+----
+
+The AssertJ Jakarta equivalent:
+
+[source]
+----
+assertThat(violations).violation("name")
+        .hasMessageTemplate("{jakarta.validation.constraints.NotBlank.message}");
+----
+
+Its violation-set assertion (`ConstraintViolationsAssert`) has:
+
+[cols="2,3",options="header"]
+|===
+| Method | Verifies
+
+| `hasViolation(path)`
+| some violation is at `path`
+
+| `hasViolation(path, constraint)`
+| `constraint` is violated at `path`
+
+| `doesNotHaveViolation(path, constraint)`
+| `constraint` is not violated at `path`
+
+| `hasNoViolationsAt(path)`
+| no violation is at `path`
+
+| `hasViolationWithMessage(path, message)`
+| some violation at `path` has the interpolated `message`
+
+| `hasViolationsExactlyAt(paths...)`
+| the violated paths are exactly `paths`, in any order
+
+| `violation(path)`, `violation(path, constraint)`
+| navigates to the single matching violation; fails if none or several match
+|===
+
+Navigation carries over `as(..)`, `withFailMessage(..)` and the representation.
+
+== Only in this project
+
+* Running validation: `assertThatBean(..).isValid()`, `targetingGroups(..)`, `hasValidProperty(..)`,
+  `assertThatProperty(..).isNotValidFor(..)`, and validation of parameters and return values of methods and
+  constructors.
+* `usingValidator(..)` and `usingValidatorFactory(..)`.
+* Assertions on `Path` and on all 8 kinds of `Path.Node`.
+* Assertions on all 9 descriptor types (`BeanDescriptor`, `PropertyDescriptor`, …).
+* Failure messages that list every violation.
+* Documented behaviour with soft assertions and on the module path.
+
+== Weak points in AssertJ Jakarta's module
+
+* Paths are matched only by `getPropertyPath().toString()`: there is no structured matching of nodes.
+* `hasConstraint` compares annotation types with `==`, so a composed or `@List`-wrapped constraint won't match what
+  users expect.
+* `assertThat(Set<ConstraintViolation<T>>)` takes a `Set` only. A `List` or other `Collection` has to go through
+  `InstanceOfAssertFactories`.
+* No AssertJ 4 support yet.
+
+== On "following AssertJ's layout more closely"
+
+The issue says:
+
+[quote]
+____
+One difference is in structure: we follow the layout of AssertJ's own modules more closely, with `assertThat`
+overloads, `api` and `error` packages and an `ErrorMessageFactory` for each error message.
+____
+
+This is partly true. Neither library follows AssertJ more closely overall:
+
+[cols="2,2,2,2",options="header"]
+|===
+| | AssertJ modules | AssertJ Jakarta | This project
+
+| Entry point
+| `assertThat(..)` overloads
+| same
+| named: `assertThatBean(..)`, `assertThatPath(..)`, …
+
+| Packages
+| `api` and `error`
+| same
+| one package
+
+| Failure messages
+| one `ShouldXxx` `ErrorMessageFactory` per message
+| same
+| `failWithMessage(..)` and `ValidationAssertMessages`
+
+| Extensibility
+| `AbstractXxxAssert<SELF>` with a concrete `XxxAssert`
+| concrete classes only
+| abstract/concrete pairs, as in AssertJ
+
+| BDD and `With…`
+| `BDDAssertions`, `WithAssertions`
+| none
+| `ValidationBDDAssertions`, `WithValidationAssertions`
+|===
+
+=== Why the entry points are named
+
+The named entry points are deliberate. An `assertThat(..)` overload only works for a subject with a type of its own,
+such as `ConstraintViolation`, `Set` or `Response`. A bean is just an `Object`, and assertj-core's
+`assertThat(Object)` already takes that. Starting from the bean, which is what Bean Validation validates, is only
+possible with a named entry point:
+
+[source]
+----
+assertThatBean(user).isValid();   // assertThat(user) would be assertj-core's ObjectAssert
+----
+
+So the naming follows from this project's subject. AssertJ Jakarta can use overloads because its subjects are the
+typed outputs of validation; this project could not, without giving up the bean as the starting point.
+
+=== What is worth taking
+
+* An `ErrorMessageFactory` per message: reusable, testable messages formatted like AssertJ's own. This can be adopted
+  internally without breaking the API. See <<_what_assertj_jakarta_does_well>>.
+* An `error` package: considered, and not added for now. The factories stay package-private in the current package;
+  see <<decision-error-package>>. Moving the assertion classes into an `api` package is not considered: it would
+  break users of 0.7 right after a rename.
+
+== What AssertJ Jakarta does well
+
+AssertJ Jakarta is new but carefully made. These points are fair, and most are worth adopting:
+
+[cols="2,3,3",options="header"]
+|===
+| Point | AssertJ Jakarta | This project
+
+| One `ErrorMessageFactory` per failure message
+| `ShouldHaveViolation`, `ShouldHaveConstraint`, … in an `error` package
+| messages built with `failWithMessage(..)` and `ValidationAssertMessages`
+
+| Shortcuts for the common checks on results
+| `hasConstraint(Email.class)`, `violation("email")`, `hasViolationsExactlyAt(..)`
+| reachable only through `extracting…`, `filteredOn(..)` and `first()`
+
+| Navigation keeps the assertion's state
+| `AssertionStates.withStateOf(..)` copies the description, representation and overriding error message into the
+  navigated assertion
+| failures honour `as(..)` and `withFailMessage(..)`; worth checking that every `extracting…` carries them over
+
+| Binary compatibility checked in the build
+| `japicmp-maven-plugin`
+| none
+
+| OSGi manifest
+| `bnd-maven-plugin`, so the jar runs in OSGi containers such as Eclipse
+| none; JPMS only
+
+| User guide with compiled examples
+| an Antora guide whose examples live in `src/test/java/example`, so an API change that breaks them fails the build
+| README and wiki; the examples are not compiled
+|===
+
+The structure and the JSON, JAX-RS and Mail modules are also coherent: each module asserts on the typed value objects
+of one Jakarta API, which is a legitimate, if narrow, use of AssertJ, as assertj-guava is for Guava.
+
+== Recommendation
+
+No merge, in any form: no module, code or package layout of AssertJ Jakarta is taken in. Only its fair points are
+taken, as ideas, and implemented in this project's own style. This project keeps its subject (validating beans) and
+its structure: the assertions' package, abstract/concrete pairs, `assertThat*` names.
+
+=== Take what is missing
+
+These fill the gap at the point where a test holds violations rather than a bean, such as a
+`ConstraintViolationException` thrown by a container (CDI or Spring method validation, JAX-RS, a JPA flush):
+
+. `AbstractConstraintViolationAssert`: add `hasConstraint(Class<? extends Annotation>)`.
+. `AbstractIterableOfConstraintViolationsAssert`: add
+** `hasViolation(path)` and `hasViolation(path, constraint)`
+** `doesNotHaveViolation(path, constraint)` and `hasNoViolationsAt(path)`
+** `hasViolationWithMessage(path, message)`
+** `hasViolationsExactlyAt(paths...)`
+** `violation(path)` and `violation(path, constraint)`, navigating to the single match
+. `AbstractConstraintViolationExceptionAssert`: make `extractingConstraintViolations()` return the violation-set
+  assertion instead of `CollectionAssert`. This changes the API, so it belongs in 0.8.
+
+Names follow this project's style, e.g. `hasViolationOn(..)`, which the exception assertion already has.
+
+=== Adopt from the way it is built
+
+These change no public API:
+
+. Move the hand-formatted failure messages to one package-private `ErrorMessageFactory` per message, raised with
+  `assertionError(..)`, and write the new result-side assertions that way from the start. Test the wording of each
+  message; AssertJ Jakarta's tests only compare a failure with the same factory the code uses, so its wording is never
+  checked. No `error` package for now: see <<decision-error-package>>.
+. Check that every navigation (`extracting…`, and the new `violation(..)`) carries over the description,
+  representation and overriding error message, and test it.
+. Add a binary-compatibility check, such as `japicmp-maven-plugin`, against the last release. 0.7 renamed types; a
+  check would make the next intended break explicit and catch unintended ones.
+. Compile the README's examples, e.g. as a test class that the README quotes, so they cannot drift from the API.
+. Optional: an OSGi manifest, if anyone asks for it.
+. Optional: written conventions for contributors (test naming and structure, message style), and release notes
+  generated from pull request labels.
+
+=== Do better than the original
+
+* Decide and document how a constraint matches: by exact annotation type, or also through `@List` containers and
+  composing constraints. AssertJ Jakarta compares annotation types with `==`.
+* Accept any `Iterable` of violations, not only a `Set`.
+* Keep the path as a `String` for the shortcuts, but let the navigated violation reach the structured `Path` and node
+  assertions through `extractingPropertyPath()`.
+* Fail with the full list of violations, as the bean assertions already do.
+
+=== Not taken
+
+* `assertThat(..)` overloads: they would give up the bean as the starting point.
+* Moving the assertion classes into an `api` package: a break for users of 0.7.
+* An exported `error` package, for now: see <<decision-error-package>>.
+* Concrete-only assertion classes: users could no longer extend the assertions.
+* A multi-module layout.
+* Overriding `asString()` with a meaning other than AssertJ's, as `JsonValueAssert` does.
+
+[[decision-error-package]]
+=== Decision on an `error` package
+
+Decided: no `error` package for now, exported or not. Each hand-formatted failure message becomes a package-private
+`ErrorMessageFactory` in `com.github.jinahya.assertj.validation`, and `module-info` is unchanged.
+
+What the latest AssertJ does, checked in the 3.27.7 and 4.0.0-M1 jars (4.0.0-M1 is the newest on Maven Central) and in
+a 4.0.0-SNAPSHOT checkout of `main` (`86e6457`, 2026-11-12):
+
+[cols="3,1,1,1",options="header"]
+|===
+| | 3.27.7 | 4.0.0-M1 | `main`
+
+| Packages `org.assertj.core.api`, `.error`, `.internal`
+| yes | yes | yes
+
+| `module-info` exports `org.assertj.core.error`
+| yes | yes | yes
+
+| `module-info` exports `org.assertj.core.internal`
+| no | to AssertJ's tests only | to AssertJ's tests only
+
+| `BasicErrorMessageFactory` public and extendable
+| yes | yes | yes
+
+| `AbstractAssert.assertionError(ErrorMessageFactory)`, protected
+| yes | yes | yes
+
+| `org.assertj.core.internal.Failures`
+| yes | yes | removed, for `org.assertj.core.error.AssertionErrorCreator`
+|===
+
+assertj-guava 4.0.0-M1 follows the same layout: `api`, and an exported `error` package of 27 public
+`ShouldXxx extends BasicErrorMessageFactory` classes, each with a static factory method and a private constructor.
+
+Why not follow that layout here:
+
+* Starting private can be undone; starting public cannot. Moving package-private factories into an exported `error`
+  package later only adds API. Withdrawing an exported package is a break.
+* The factories of a separate package must be public to be reached from the assertions. On the class path, where most
+  users are, `module-info` does not apply, so leaving the package unexported does not hide them: they would be public
+  API without a compatibility promise.
+* There are few messages to hold. Only three are formatted by hand today:
+  `AbstractConstraintViolationExceptionAssert.hasViolationOn(..)`, `AbstractExecutableDescriptorAssert` (a parameter
+  index out of range) and `PathNodes` (a node index out of range). The failures of a validation already format with the
+  assertion's `Representation` (`ValidationAssertMessages.formatValidationFailure(..)`), and the attribute checks use
+  assertj-core's own messages.
+* Users who extend the `Abstract…Assert` classes write their own messages, or use assertj-core's; nothing asks for these.
+
+What changes:
+
+* A message built with `BasicErrorMessageFactory` formats its arguments with the assertion's `Representation`;
+  `failWithMessage(..)` formats them with `String.format`, and only the description with the `Representation`. So
+  `usingRepresentation(..)` now reaches these messages, a `%d` becomes `%s`, and a string argument is quoted.
+* Failures are raised with `assertionError(..)`, never through `Failures`, which `main` has removed.
+* Factory methods are named `shouldXxx(..)`, so moving them into an `error` package later is mechanical.
+
+Add an exported `error` package only when the messages grow many, or when they are offered on purpose as an API for
+those who extend the assertions; then put it under the binary-compatibility check.
+
+This was reviewed independently by Codex, which reached the same conclusion.
+
+=== Reply to the issue
+
+On structure: the entry points are named because this project's subject is the bean, which `assertThat(Object)`
+already claims; the hierarchy follows AssertJ's own abstract/concrete pattern; AssertJ's `ErrorMessageFactory` approach
+is adopted internally, and an `error` package will be published only if it is wanted as an extension API.
+
+Each library keeps to its own part, and the READMEs point to each other: this project asserts on validating beans and
+on the Validation API; AssertJ Jakarta asserts on violations a test already holds, next to its JSON, JAX-RS and Mail
+modules. Mention that this project will add result-side conveniences of its own, and credit AssertJ Jakarta for the
+ideas, including the build practices above.

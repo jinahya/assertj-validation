@@ -26,7 +26,6 @@ import org.assertj.core.api.AssertFactory;
 import org.assertj.core.api.Assertions;
 import org.assertj.core.api.EnumerableAssert;
 import org.assertj.core.api.ListAssert;
-import org.assertj.core.api.WritableAssertionInfo;
 import org.assertj.core.error.ErrorMessageFactory;
 import org.assertj.core.error.ShouldBeEmpty;
 import org.assertj.core.error.ShouldBeNullOrEmpty;
@@ -46,7 +45,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.Supplier;
 
 /**
  * An abstract class for verifying {@link Path} values.
@@ -139,12 +137,14 @@ public abstract class AbstractPathAssert<SELF extends AbstractPathAssert<SELF>>
     public <A extends AbstractAssert<?, ? extends N>, N extends Path.Node> A extractingNode(
             final int index, final Class<N> nodeType, final AssertFactory<? super N, ? extends A> factory) {
         PathNodes.checkIndex(index);
-        isNotNull();
-        // Use the origin assertion's failure handling for both lookup and narrowing.
+        // Use the origin assertion's failure handling for both lookup and narrowing; extracting(..) verifies that the
+        // actual is not null, and hands this assertion's state to the navigated one, as every navigation does.
         final Function<ErrorMessageFactory, AssertionError> failure = this::assertionError;
-        final Path.Node node = PathNodes.nodeAt(actual, index, failure);
-        final N narrowed = PathNodes.narrowAt(node, index, nodeType, failure);
-        return inheritInfo(factory.createAssert(narrowed));
+        final AssertFactory<N, A> navigated = factory::createAssert;
+        return extracting(
+                p -> PathNodes.narrowAt(PathNodes.nodeAt(p, index, failure), index, nodeType, failure),
+                navigated
+        );
     }
 
     /**
@@ -563,28 +563,8 @@ public abstract class AbstractPathAssert<SELF extends AbstractPathAssert<SELF>>
      * @return a list assertion for the {@code actual} path's nodes.
      */
     public ListAssert<Path.Node> nodes() {
-        return inheritInfo(Assertions.assertThat(nodeList()));
-    }
-
-    /**
-     * Hands this assertion object's description, representation and overriding error message to specified assertion,
-     * which navigation created.
-     * <p>
-     * The overriding message is handed over lazily, as a supplier reading this object's, so that a message supplied
-     * with {@code withFailMessage(Supplier)} is evaluated only if the navigated assertion fails.
-     * {@code AbstractAssert#extracting} would copy it eagerly, and evaluate it on success too.
-     *
-     * @param navigated the assertion navigation created.
-     * @param <A>       assertion type parameter
-     * @return {@code navigated}.
-     */
-    private <A extends AbstractAssert<?, ?>> A inheritInfo(final A navigated) {
-        final WritableAssertionInfo source = getWritableAssertionInfo();
-        final WritableAssertionInfo target = navigated.getWritableAssertionInfo();
-        target.description(source.description());
-        target.useRepresentation(source.representation());
-        target.overridingErrorMessage((Supplier<String>) source::overridingErrorMessage);
-        return navigated;
+        final AssertFactory<List<Path.Node>, ListAssert<Path.Node>> factory = Assertions::assertThat;
+        return extracting(p -> nodeList(), factory);
     }
 
     // ------------------------------------------------------------------------------------------------ EnumerableAssert

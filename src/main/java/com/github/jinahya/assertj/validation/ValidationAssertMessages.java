@@ -36,8 +36,6 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Failure messages of this module's assertions.
@@ -253,50 +251,48 @@ final class ValidationAssertMessages {
         );
     }
 
-    static String format(final ConstraintViolation<?> violation) {
-        Objects.requireNonNull(violation, "violation is null");
-        return String.format(
-                "message        : %1$s%n" +
-                "propertyPath   : %2$s%n" +
-                "rootBeanClass  : %3$s%n" +
-                "messageTemplate: %4$s",
-                violation.getMessage(),
-                violation.getPropertyPath(),
-                violation.getRootBeanClass(),
-                violation.getMessageTemplate()
-        );
-    }
-
-    static String format(final Set<? extends ConstraintViolation<?>> violations) {
-        if (Objects.requireNonNull(violations, "violations is null").isEmpty()) {
-            throw new IllegalArgumentException("empty violations");
+    /**
+     * Creates a message for a validation whose violations are not as expected: some where none is expected, or none
+     * where some are expected.
+     *
+     * @param subject       what was validated, as pairs of a label and a value, e.g. {@code "actual", actual}; each pair
+     *                      is shown on a line of its own, the labels aligned, the values formatted with the
+     *                      representation.
+     * @param groups        the targeted groups.
+     * @param expectedEmpty {@code true} when no violation is expected; {@code false} when some are.
+     * @param violations    the violations.
+     * @return a factory of the message.
+     */
+    static ErrorMessageFactory shouldBeValid(final Object[] subject, final Class<?>[] groups,
+                                             final boolean expectedEmpty,
+                                             final List<? extends ConstraintViolation<?>> violations) {
+        Objects.requireNonNull(subject, "subject is null");
+        if (subject.length % 2 != 0) {
+            throw new IllegalArgumentException("subject is not of label/value pairs: " + subject.length);
         }
-        // each entry is bulleted, and its following lines are indented to the width of the bullet, so they line up
-        return violations.stream()
-                .map(v -> format(v).lines().collect(Collectors.joining(System.lineSeparator() + "\t   ", "\t-> ", "")))
-                .collect(Collectors.joining(System.lineSeparator()));
-    }
-
-    static String formatValidationFailure(final Representation representation, final Class<?>[] groups,
-                                          final Set<? extends ConstraintViolation<?>> violations,
-                                          final boolean expectedEmpty, final Object[] subject) {
-        final StringBuilder message = new StringBuilder(
-                String.format("%nThe set of constraint violations resulted while validating%n"));
+        int width = 0;
         for (int i = 0; i < subject.length; i += 2) {
-            message.append(String.format("\t%1$s: %2$s%n", subject[i], representation.toStringOf(subject[i + 1])));
+            width = Math.max(width, String.valueOf(subject[i]).length());
         }
-        message.append(String.format(
-                "targeting%n\tgroups: %1$s%n",
-                representation.toStringOf(Arrays.asList(groups))
-        ));
-        message.append(expectedEmpty
-                               ? String.format(
-                "expected to be empty but contains %1$d element(s)%n%2$s",
-                violations.size(),
-                format(violations)
-        )
-                               : "expected to be not empty but empty");
-        return message.toString();
+        final StringBuilder format = new StringBuilder(
+                expectedEmpty ? "%nExpecting no constraint violation while validating"
+                              : "%nExpecting a constraint violation while validating");
+        final List<Object> arguments = new ArrayList<>();
+        for (int i = 0; i < subject.length; i += 2) {
+            // the label is text, not a value: it goes in the format, not through the representation, its '%' escaped
+            format.append("%n  ").append(String.format("%-" + width + "s", subject[i]).replace("%", "%%"))
+                    .append(": %s");
+            arguments.add(subject[i + 1]);
+        }
+        format.append("%ntargeting groups%n  %s");
+        arguments.add(Arrays.asList(groups));
+        if (expectedEmpty) {
+            format.append("%nbut had%n%s");
+            arguments.add(Message.unquoted(Violations.list(violations)));
+        } else {
+            format.append("%nbut had none");
+        }
+        return new Message(format.toString(), arguments.toArray());
     }
 
     /**

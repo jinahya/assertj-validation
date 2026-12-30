@@ -21,6 +21,7 @@ package com.github.jinahya.assertj.validation.example.user;
  */
 
 import com.github.jinahya.assertj.validation.example.service.Greeter;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.groups.Default;
 import org.assertj.core.presentation.Representation;
 import org.junit.jupiter.api.DisplayName;
@@ -38,11 +39,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class User_FailureMessages_Test {
 
-    private static final String NOT_BLANK = "{jakarta.validation.constraints.NotBlank.message}";
+    private static final String NOT_BLANK = "constraint  : " + NotBlank.class.getCanonicalName();
 
     // no group given means the default group, which the description names explicitly; classes are formatted with
     // the assertion's representation, which prints their canonical names
-    private static final String DEFAULT_GROUPS = "groups: [" + Default.class.getCanonicalName() + "]";
+    private static final String DEFAULT_GROUPS =
+            String.format("targeting groups%n  [%s]", Default.class.getCanonicalName());
 
     @DisplayName("isValid() describes the bean, the groups, and each violation")
     @Test
@@ -50,22 +52,20 @@ class User_FailureMessages_Test {
         final var user = User.of(null, 0);
         assertThatThrownBy(() -> assertThatBean(user).isValid())
                 .isInstanceOf(AssertionError.class)
-                .hasMessageContaining("The set of constraint violations resulted while validating")
+                .hasMessageContaining("Expecting no constraint violation while validating")
                 .hasMessageContaining("actual: " + user)
                 .hasMessageContaining(DEFAULT_GROUPS)
-                .hasMessageContaining("expected to be empty but contains 1 element(s)")
-                .hasMessageContaining("propertyPath   : " + User.PROPERTY_NAME_NAME)
-                .hasMessageContaining("rootBeanClass  : " + User.class)
-                .hasMessageContaining("messageTemplate: " + NOT_BLANK);
+                .hasMessageContaining(String.format("%nbut had%n  -> propertyPath: "))
+                .hasMessageContaining("propertyPath: " + User.PROPERTY_NAME_NAME)
+                .hasMessageContaining(NOT_BLANK);
     }
 
     @DisplayName("isValid() reports every violation")
     @Test
     void should_report_every_violation() {
         assertThatThrownBy(() -> assertThatBean(User.of(null, -1)).isValid())
-                .hasMessageContaining("expected to be empty but contains 2 element(s)")
-                .hasMessageContaining("propertyPath   : " + User.PROPERTY_NAME_NAME)
-                .hasMessageContaining("propertyPath   : " + User.PROPERTY_NAME_AGE);
+                .hasMessageContaining("propertyPath: " + User.PROPERTY_NAME_NAME)
+                .hasMessageContaining("propertyPath: " + User.PROPERTY_NAME_AGE);
     }
 
     @DisplayName("isValid() names the groups it targeted")
@@ -73,8 +73,8 @@ class User_FailureMessages_Test {
     void should_name_the_targeted_groups() {
         final var senior = User.of(User.validName(), UserConstants.MIN_AGE_FOR_SENIOR);
         assertThatThrownBy(() -> assertThatBean(senior).targetingGroups(Junior.class).isValid())
-                .hasMessageContaining("groups: [" + Junior.class.getCanonicalName() + "]")
-                .hasMessageContaining("propertyPath   : " + User.PROPERTY_NAME_AGE);
+                .hasMessageContaining(String.format("targeting groups%n  [%s]", Junior.class.getCanonicalName()))
+                .hasMessageContaining("propertyPath: " + User.PROPERTY_NAME_AGE);
     }
 
     @DisplayName("isNotValid() says the set was empty")
@@ -83,7 +83,7 @@ class User_FailureMessages_Test {
         assertThatThrownBy(() -> assertThatBean(User.newValidUser()).isNotValid())
                 .isInstanceOf(AssertionError.class)
                 .hasMessageContaining(DEFAULT_GROUPS)
-                .hasMessageContaining("expected to be not empty but empty");
+                .hasMessageContaining(String.format("%nbut had none"));
     }
 
     @DisplayName("hasValidProperty(..) names the property")
@@ -91,8 +91,8 @@ class User_FailureMessages_Test {
     void should_name_the_property_if_hasValidProperty_fails() {
         assertThatThrownBy(() -> assertThatBean(User.of(null, 0)).hasValidProperty(User.PROPERTY_NAME_NAME))
                 .hasMessageContaining("property: \"" + User.PROPERTY_NAME_NAME + "\"")
-                .hasMessageContaining("expected to be empty but contains 1 element(s)")
-                .hasMessageContaining("messageTemplate: " + NOT_BLANK);
+                .hasMessageContaining(String.format("%nbut had%n  -> propertyPath: "))
+                .hasMessageContaining(NOT_BLANK);
     }
 
     @DisplayName("isValidFor(..) names the bean type and the property")
@@ -101,8 +101,8 @@ class User_FailureMessages_Test {
         assertThatThrownBy(() -> assertThatProperty((String) null).isValidFor(User.class, User.PROPERTY_NAME_NAME))
                 .hasMessageContaining(User.class.getName())
                 .hasMessageContaining(User.PROPERTY_NAME_NAME)
-                .hasMessageContaining("expected to be empty but contains 1 element(s)")
-                .hasMessageContaining("messageTemplate: " + NOT_BLANK);
+                .hasMessageContaining(String.format("%nbut had%n  -> propertyPath: "))
+                .hasMessageContaining(NOT_BLANK);
     }
 
     @DisplayName(
@@ -114,8 +114,8 @@ class User_FailureMessages_Test {
         assertThatThrownBy(() -> assertThatBean(greeter).hasValidParameters(method, " ", 1))
                 .hasMessageContaining("parameters of")
                 .hasMessageContaining("method: " + method)
-                .hasMessageContaining("expected to be empty but contains 1 element(s)")
-                .hasMessageContaining("messageTemplate: " + NOT_BLANK);
+                .hasMessageContaining(String.format("%nbut had%n  -> propertyPath: "))
+                .hasMessageContaining(NOT_BLANK);
         assertThatThrownBy(() -> assertThatBean(greeter).hasValidReturnValue(method, " "))
                 .hasMessageContaining("return value of")
                 .hasMessageContaining("method: " + method);
@@ -123,7 +123,7 @@ class User_FailureMessages_Test {
         assertThatThrownBy(() -> assertThatConstructor(constructor).doesNotHaveValidReturnValue(greeter))
                 .hasMessageContaining("return value of")
                 .hasMessageContaining("constructor: " + constructor)
-                .hasMessageContaining("expected to be not empty but empty");
+                .hasMessageContaining(String.format("%nbut had none"));
     }
 
     @DisplayName("the validated values and the groups are formatted with the assertion's representation")
@@ -132,7 +132,7 @@ class User_FailureMessages_Test {
         final Representation representation = o -> "<<" + (o == null ? null : o.getClass().getSimpleName()) + ">>";
         assertThatThrownBy(() -> assertThatBean(User.of(null, 0)).withRepresentation(representation).isValid())
                 .hasMessageContaining("actual: <<User>>")
-                .hasMessageContaining("groups: <<");
+                .hasMessageContaining(String.format("targeting groups%n  <<"));
         assertThatThrownBy(() -> assertThatProperty((String) null).withRepresentation(representation)
                 .isValidFor(User.class, User.PROPERTY_NAME_NAME))
                 .hasMessageContaining("beanType: <<Class>>")

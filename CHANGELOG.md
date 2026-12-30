@@ -27,6 +27,12 @@ section is renamed to the version and its date, and its text becomes the GitHub 
   path, constraint and message, e.g. `-> propertyPath: name`; a negative check, or an ambiguous `violationOn(..)`,
   lists only the matching ones. `ConstraintViolationException.hasViolationOn(..)` listed sorted paths before, and an
   empty set now shows `(none)`, as a null one already did.
+- The failure of `isValid()`, `isNotValid()`, `hasValidProperty(..)`, `isValidFor(..)`, and the checks on the
+  parameters or return value of an executable, is worded as the other failures: `Expecting no constraint violation
+  while validating`, or `Expecting a constraint violation while validating`, then what was validated, one line each,
+  the targeted groups, and `but had`, listing the violations as the other failures do, or `but had none`. It was
+  `The set of constraint violations resulted while validating ... expected to be empty but contains n element(s)`, with
+  tab indentation, each violation's root bean class and message template.
 - A message supplied with `withFailMessage(Supplier)` before a navigation from a path to a node is read when the
   navigation happens, even when it succeeds; it used to be read only on a failure.
 

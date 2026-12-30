@@ -28,6 +28,7 @@ import jakarta.validation.groups.Default;
 import org.assertj.core.api.AbstractAssert;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiFunction;
@@ -217,7 +218,7 @@ public abstract class AbstractValidationAssert<SELF extends AbstractValidationAs
      * The consumer is called <em>before</em> the check, with an unmodifiable view, as
      * {@link #acceptViolations(Consumer, Set)} does.
      * <p>
-     * The failure is raised by {@link #failure(String, Object...)}, so it honours what the caller configured on this
+     * The failure is raised by {@code assertionError(..)}, so it honours what the caller configured on this
      * assertion object: a description set with {@code as(...)} prefixes the message, and a message set with
      * {@code withFailMessage(...)} or {@code overridingErrorMessage(...)}, eager or lazy, replaces the default one. The
      * values of {@code subject}, and the groups, are formatted with this assertion object's representation.
@@ -244,15 +245,8 @@ public abstract class AbstractValidationAssert<SELF extends AbstractValidationAs
         if (violations.isEmpty() == expectedEmpty) {
             return;
         }
-        final String message = ValidationAssertMessages.formatValidationFailure(
-                info.representation(),
-                groups,
-                violations,
-                expectedEmpty,
-                subject
-        );
-        // the completed text goes in as an argument, so that a '%' in a value or a message is not a format specifier
-        throw failure("%s", message);
+        throw assertionError(
+                ValidationAssertMessages.shouldBeValid(subject, groups, expectedEmpty, List.copyOf(violations)));
     }
 
     // -----------------------------------------------------------------------------------------------------------

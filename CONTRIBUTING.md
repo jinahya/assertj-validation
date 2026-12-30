@@ -26,6 +26,15 @@ CI also builds the Javadoc with `-Dmaven.javadoc.failOnWarnings=true`.
 - **Failure messages** are raised with `assertionError(..)` and a factory of `ValidationAssertMessages`, not with
   `failWithMessage(..)`, so that they honour the assertion's representation; test their wording in
   `ValidationAssertMessages_Test`.
+- **Failure message wording** follows one shape, in the manner of assertj-core's own messages:
+  - it starts with `%n`, so that a description set with `as(..)` stands on a line of its own;
+  - it reads `Expecting` … `to` … `but` …, e.g. `Expecting no constraint violation on` … `but had` …;
+  - each value is on a line of its own, indented by two spaces, after the phrase that leads it, which has no colon;
+    only named fields, such as those of a violation or what `validate(..)` was given, are `name: value` lines, their
+    colons aligned;
+  - each value is an argument of the factory, formatted with the representation, never formatted into the text
+    beforehand; text which is already formatted, such as a list of violations, goes in through `unquotedString(..)`;
+  - violations are listed by `Violations.list(..)`, as `-> propertyPath / constraint / message`, or as `(none)`.
 - **Navigations** to a nested assertion go through `extracting(..)`, so that the nested assertion carries the
   description, overriding message and representation; `Navigation_Contract_Test` checks each.
 - **Attributes** are compared by their own semantics, not with the comparator set for the subject: see

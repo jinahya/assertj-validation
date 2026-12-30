@@ -137,15 +137,14 @@ A failure lists every violation, and honours `as(..)` and `withFailMessage(..)`:
 
 ```text
 [registration case 42]
-The set of constraint violations resulted while validating
-	actual: User@3c1{name=null,age=0}
-targeting
-	groups: [jakarta.validation.groups.Default]
-expected to be empty but contains 1 element(s)
-	-> message        : must not be blank
-	   propertyPath   : name
-	   rootBeanClass  : class User
-	   messageTemplate: {jakarta.validation.constraints.NotBlank.message}
+Expecting no constraint violation while validating
+  actual: User@3c1{name=null,age=0}
+targeting groups
+  [jakarta.validation.groups.Default]
+but had
+  -> propertyPath: name
+     constraint  : jakarta.validation.constraints.NotBlank
+     message     : must not be blank
 ```
 
 ### Validators

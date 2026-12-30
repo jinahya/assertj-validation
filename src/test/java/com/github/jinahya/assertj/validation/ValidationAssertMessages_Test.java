@@ -62,88 +62,6 @@ class ValidationAssertMessages_Test {
         return applyValidator(v -> v.validate(bean));
     }
 
-    // ------------------------------------------------------------------------------ format(ConstraintViolation)
-    @DisplayName("format(violation) renders all four fields")
-    @Test
-    void formatOne__() {
-        final var violation = validate(new Bean("  ", 1)).iterator().next();
-        final var formatted = ValidationAssertMessages.format(violation);
-        assertThat(formatted)
-                .contains("message        : " + violation.getMessage())
-                .contains("propertyPath   : " + violation.getPropertyPath())
-                .contains("rootBeanClass  : " + violation.getRootBeanClass())
-                .contains("messageTemplate: " + violation.getMessageTemplate());
-    }
-
-    @DisplayName("format(violation) uses real newlines, not a literal %n")
-    @Test
-    void formatOne__NoLiteralPercentN() {
-        final var violation = validate(new Bean("  ", 1)).iterator().next();
-        final var formatted = ValidationAssertMessages.format(violation);
-        assertThat(formatted)
-                .as("a literal %n would mean the message was assembled by concatenation, not formatting")
-                .doesNotContain("%n")
-                .hasLineCount(4);
-    }
-
-    @DisplayName("format(null violation) throws")
-    @Test
-    void formatOne__Null() {
-        assertThatThrownBy(() -> ValidationAssertMessages.format((ConstraintViolation<?>) null))
-                .isInstanceOf(NullPointerException.class);
-    }
-
-    // ---------------------------------------------------------------------------------------------- format(Set)
-    @DisplayName("format(set) renders one entry per violation, each bulleted")
-    @Test
-    void formatSet__Many() {
-        final var violations = validate(new Bean("  ", 100));
-        assertThat(violations).as("the fixture must produce two violations").hasSize(2);
-        final var formatted = ValidationAssertMessages.format(violations);
-        assertThat(formatted.lines().filter(l -> l.startsWith("\t-> ")).count())
-                .as("one bullet per violation")
-                .isEqualTo(2);
-    }
-
-    @DisplayName("format(set) aligns every field of an entry, the first one after the bullet included")
-    @Test
-    void formatSet__Aligned() {
-        final var violations = validate(new Bean("  ", 100));
-        final var formatted = ValidationAssertMessages.format(violations);
-        assertThat(formatted.lines())
-                .hasSize(8)
-                .allSatisfy(l -> assertThat(l).matches("\t(-> |   )\\w+ *: .*"))
-                .extracting(l -> l.indexOf(':'))
-                .as("the colons line up")
-                .containsOnly("\t-> messageTemplate".length());
-    }
-
-    @DisplayName("format(set) separates entries with real line separators")
-    @Test
-    void formatSet__Separator() {
-        final var violations = validate(new Bean("  ", 100));
-        final var formatted = ValidationAssertMessages.format(violations);
-        assertThat(formatted)
-                .as("the regression guarded here: entries were once joined on a literal %n")
-                .doesNotContain("%n")
-                .contains(System.lineSeparator());
-    }
-
-    @DisplayName("format(empty set) throws")
-    @Test
-    void formatSet__Empty() {
-        assertThatThrownBy(() -> ValidationAssertMessages.format(Set.of()))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("empty");
-    }
-
-    @DisplayName("format(null set) throws")
-    @Test
-    void formatSet__Null() {
-        assertThatThrownBy(() -> ValidationAssertMessages.format((Set<ConstraintViolation<?>>) null))
-                .isInstanceOf(NullPointerException.class);
-    }
-
     // ------------------------------------------------------------------------------------------------- shouldXxx(..)
     private static final StandardRepresentation STANDARD = StandardRepresentation.STANDARD_REPRESENTATION;
 
@@ -295,6 +213,48 @@ class ValidationAssertMessages_Test {
                         "%nExpecting the node at index 0%n  %s%nto be of kind%n  METHOD%n"
                         + "so that it can be narrowed to MethodNode, but its kind is%n  PROPERTY",
                         node));
+    }
+
+    @DisplayName("shouldBeValid(..) lists the subject, labels aligned, the groups, and every violation")
+    @Test
+    void shouldBeValid__ExpectedEmpty() {
+        final var violation = nameViolation();
+        assertThat(ValidationAssertMessages
+                           .shouldBeValid(new Object[] {"actual", "x", "property", "name"},
+                                          new Class<?>[] {Bean.class}, true, List.of(violation))
+                           .create(new TextDescription(""), STANDARD))
+                .isEqualTo(String.format(
+                        "%nExpecting no constraint violation while validating%n  actual  : \"x\"%n"
+                        + "  property: \"name\"%ntargeting groups%n  [%s]%nbut had%n%s",
+                        Bean.class.getCanonicalName(), entry(violation)));
+    }
+
+    @DisplayName("shouldBeValid(..) says there was none, when some are expected")
+    @Test
+    void shouldBeValid__ExpectedNotEmpty() {
+        assertThat(ValidationAssertMessages
+                           .shouldBeValid(new Object[] {"actual", 1}, new Class<?>[0], false, List.of())
+                           .create(new TextDescription(""), STANDARD))
+                .isEqualTo(String.format(
+                        "%nExpecting a constraint violation while validating%n  actual: 1%n"
+                        + "targeting groups%n  []%nbut had none"));
+    }
+
+    @DisplayName("shouldBeValid(..) takes a '%' in a label or a value literally")
+    @Test
+    void shouldBeValid__Percent() {
+        assertThat(ValidationAssertMessages
+                           .shouldBeValid(new Object[] {"100%", "%d"}, new Class<?>[0], false, List.of())
+                           .create(new TextDescription(""), STANDARD))
+                .contains("100%: \"%d\"");
+    }
+
+    @DisplayName("shouldBeValid(..) rejects a subject that is not of label/value pairs")
+    @Test
+    void shouldBeValid__OddSubject() {
+        assertThatThrownBy(() -> ValidationAssertMessages
+                .shouldBeValid(new Object[] {"actual"}, new Class<?>[0], false, List.of()))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @DisplayName("shouldXxx(..) formats its arguments with the representation given, and prefixes the description")

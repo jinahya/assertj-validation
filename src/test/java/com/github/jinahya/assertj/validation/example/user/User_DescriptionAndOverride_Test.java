@@ -58,7 +58,7 @@ class User_DescriptionAndOverride_Test {
         assertThatThrownBy(() -> assertThatBean(User.of(null, 0)).as("registration case 42").isValid())
                 .isInstanceOf(AssertionError.class)
                 .hasMessageStartingWith("[registration case 42]")
-                .hasMessageContaining("expected to be empty but contains 1 element(s)");
+                .hasMessageContaining("Expecting no constraint violation while validating");
     }
 
     @DisplayName("withFailMessage(..) replaces the default failure")
@@ -113,7 +113,7 @@ class User_DescriptionAndOverride_Test {
         assertThatThrownBy(() -> assertThatProperty("Jane").as("case 42")
                 .isNotValidFor(User.class, User.PROPERTY_NAME_NAME))
                 .hasMessageStartingWith("[case 42]")
-                .hasMessageContaining("expected to be not empty but empty");
+                .hasMessageContaining("Expecting a constraint violation while validating");
     }
 
     // ------------------------------------------------------------------------------------------------ executables

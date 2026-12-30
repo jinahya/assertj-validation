@@ -58,6 +58,11 @@
     <!-- pinned here: neither jinahya-parent nor its parents manage it, so Maven would otherwise warn and fall back to
          the version its lifecycle happens to bind -->
     <version.maven.jar>3.5.1</version.maven.jar>
+    <!-- the binary- and source-compatibility check; neither jinahya-parent nor its parents manage it either -->
+    <version.japicmp>1.1.0</version.japicmp>
+    <!-- the release the public API is checked against, pinned so that a rebuild of the same commit checks against the
+         same baseline. Move it to each release once it is out -->
+    <japicmp.oldVersion>0.7.2</japicmp.oldVersion>
 
     <!-- Jakarta Validation is the API this module extends, so unlike the test tooling below it is compiled
          against. It stays provided: a consumer already has the API on its classpath, and pinning one version
@@ -241,8 +246,9 @@
     <!-- sorted by groupId, then artifactId, as the two dependency blocks above are. Sorting plugins is only
          safe where declaration order carries no meaning, and here it carries none: Maven falls back to POM
          order for executions bound to the SAME phase, and no two plugins below share one — compiler is at
-         compile/test-compile/pre-site, enforcer at validate, surefire at test, jar at package, and versions
-         declares no execution at all.
+         compile/test-compile/pre-site, enforcer at validate, surefire at test, jar at package, japicmp at
+         verify, and versions declares no execution at all. (The inherited central-releases profile also signs at
+         verify; neither depends on the other.)
          Add an execution that collides with an existing phase and the order stops being free, so pin the
          pair's relative position then and say why.
          None of these carry a <version> they do not need: maven-enforcer-plugin, versions-maven-plugin, and
@@ -295,6 +301,42 @@
       </plugins>
     </pluginManagement>
     <plugins>
+      <!-- fails verify when the public and protected API breaks binary or source compatibility with the release in
+           japicmp.oldVersion, so that a break is intended, never accidental. A break that is intended, for a new minor
+           version, is excluded here by name until that version is released and becomes the baseline. A missing
+           baseline fails the build rather than passing it; offline, without the baseline in the local repository, skip
+           the check with -Djapicmp.skip=true. Run it through verify, not as japicmp:cmp alone, which may compare a
+           previously installed artifact instead of the one just built. Reports go to target/japicmp -->
+      <plugin>
+        <groupId>com.github.siom79.japicmp</groupId>
+        <artifactId>japicmp-maven-plugin</artifactId>
+        <version>${version.japicmp}</version>
+        <executions>
+          <execution>
+            <id>check-api-compatibility</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>cmp</goal>
+            </goals>
+          </execution>
+        </executions>
+        <configuration>
+          <oldVersion>
+            <dependency>
+              <groupId>${project.groupId}</groupId>
+              <artifactId>${project.artifactId}</artifactId>
+              <version>${japicmp.oldVersion}</version>
+            </dependency>
+          </oldVersion>
+          <parameter>
+            <accessModifier>protected</accessModifier>
+            <onlyModified>true</onlyModified>
+            <ignoreMissingOldVersion>false</ignoreMissingOldVersion>
+            <breakBuildOnBinaryIncompatibleModifications>true</breakBuildOnBinaryIncompatibleModifications>
+            <breakBuildOnSourceIncompatibleModifications>true</breakBuildOnSourceIncompatibleModifications>
+          </parameter>
+        </configuration>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>

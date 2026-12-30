@@ -369,6 +369,20 @@ path, node and node attribute. A reflective check that every navigation is in th
 `violationOn(..)`, added since, is in the table.
 . Add a binary-compatibility check, such as `japicmp-maven-plugin`, against the last release. 0.7 renamed types; a
   check would make the next intended break explicit and catch unintended ones.
++
+Done. `japicmp-maven-plugin` 1.1.0 runs on every `verify`, in every CI profile, against the release pinned in
+`japicmp.oldVersion` (0.7.2), and fails the build on a binary- or source-incompatible change to the public and
+protected API; package-private classes are ignored. Pinned rather than resolved, so that a rebuild of a commit checks
+against the same baseline: move it to each release once it is out. A baseline that can't be resolved fails the build
+too, rather than passing it; offline, skip the check with `-Djapicmp.skip=true`. Its semantic-versioning mode is not
+used: for a version `0.x` it checks nothing by default, and with
+`breakBuildBasedOnSemanticVersioningForMajorVersionZero` it compares as for `1.x`, so it would refuse 0.8 the break
+that 0.8 is for. An intended
+break, such as the one planned for 0.8, is excluded by name until its version is the baseline; `_release.sh` reminds
+to move the baseline after a release.
++
+Checked: this branch's additions, and `toAssert(..)` moved to the superclass, are compatible; renaming a public method
+fails the build, naming it; an unknown baseline fails it.
 . Compile the README's examples, e.g. as a test class that the README quotes, so they cannot drift from the API.
 . Optional: an OSGi manifest, if anyone asks for it.
 . Optional: written conventions for contributors (test naming and structure, message style), and release notes

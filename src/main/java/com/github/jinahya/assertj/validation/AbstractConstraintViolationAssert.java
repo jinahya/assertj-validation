@@ -628,8 +628,6 @@ public abstract class AbstractConstraintViolationAssert<
                                                InstanceOfAssertFactories.CLASS),
                         "constraint"
                 )
-                // a comparator set for the violation, which extracting(..) hands over, does not compare a type
-                .usingDefaultComparator()
                 .isEqualTo(expectedConstraint);
         return myself;
     }

@@ -127,7 +127,7 @@ public abstract class AbstractNodeAssert<
      * @see #hasIndexSatisfying(Consumer)
      */
     public SELF hasIndex(final Integer expectedIndex) {
-        return hasIndexSatisfying(a -> a.isEqualTo(expectedIndex));
+        return hasIndexSatisfying(a -> a.usingDefaultComparator().isEqualTo(expectedIndex));
     }
 
     /**
@@ -237,7 +237,7 @@ public abstract class AbstractNodeAssert<
      * @see #hasKeySatisfying(Consumer)
      */
     public SELF hasKey(final Object expectedKey) {
-        return hasKeySatisfying(a -> a.isEqualTo(expectedKey));
+        return hasKeySatisfying(a -> a.usingDefaultComparator().isEqualTo(expectedKey));
     }
 
     /**
@@ -388,7 +388,7 @@ public abstract class AbstractNodeAssert<
      * @return this assertion object.
      */
     public SELF hasName(final String expectedName) {
-        return hasNameSatisfying(a -> a.isEqualTo(expectedName));
+        return hasNameSatisfying(a -> a.usingDefaultComparator().isEqualTo(expectedName));
     }
 
     /**

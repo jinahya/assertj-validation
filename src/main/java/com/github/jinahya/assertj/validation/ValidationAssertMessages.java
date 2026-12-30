@@ -192,6 +192,10 @@ final class ValidationAssertMessages {
      * <p>
      * A description the assertion already carries, set by the caller on the assertion it navigated from, is kept and
      * followed by the attribute name: {@code [case 42: invalidValue]}.
+     * <p>
+     * A comparator the caller set on the assertion it navigated from, which {@code extracting(..)} hands over, is
+     * dropped: it compares the actual value of that assertion, not the attribute, which a {@code has…(expected)} check
+     * compares by its own semantics, such as equality or identity.
      *
      * @param navigated the assertion navigated to the attribute.
      * @param attribute the name of the attribute.
@@ -206,6 +210,7 @@ final class ValidationAssertMessages {
                 : null;
         // the text goes in as an argument, so that a '%' in the caller's description is not a format specifier
         navigated.as("%s", description == null || description.isEmpty() ? attribute : description + ": " + attribute);
+        navigated.usingDefaultComparator();
         return navigated;
     }
 

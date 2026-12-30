@@ -58,7 +58,7 @@ class ConstraintViolationExceptionAssert_Test {
                 .hasViolationOn(User.PROPERTY_NAME_AGE))
                 .isInstanceOf(AssertionError.class)
                 .hasMessageContaining("to have a constraint violation on")
-                .hasMessageContaining("[" + User.PROPERTY_NAME_NAME + "]");
+                .hasMessageContaining("[\"" + User.PROPERTY_NAME_NAME + "\"]");
     }
 
     @Test

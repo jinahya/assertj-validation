@@ -21,11 +21,17 @@ package com.github.jinahya.assertj.validation;
  */
 
 import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.ElementKind;
+import jakarta.validation.Path;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
+import org.assertj.core.description.TextDescription;
+import org.assertj.core.presentation.StandardRepresentation;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Set;
 
 import static com.github.jinahya.assertj.validation.ValidationAssertionsTestUtils.applyValidator;
@@ -135,6 +141,93 @@ class ValidationAssertMessages_Test {
     void formatSet__Null() {
         assertThatThrownBy(() -> ValidationAssertMessages.format((Set<ConstraintViolation<?>>) null))
                 .isInstanceOf(NullPointerException.class);
+    }
+
+    // ------------------------------------------------------------------------------------------------- shouldXxx(..)
+    private static final StandardRepresentation STANDARD = StandardRepresentation.STANDARD_REPRESENTATION;
+
+    private static Path path() {
+        return validate(new Bean("  ", 1)).iterator().next().getPropertyPath();
+    }
+
+    @DisplayName("shouldHaveViolationOn(..) names the expected path and the violated paths, quoted")
+    @Test
+    void shouldHaveViolationOn__() {
+        final var exception = new ConstraintViolationException(validate(new Bean("  ", 11)));
+        final var message = ValidationAssertMessages
+                .shouldHaveViolationOn(exception, "nosuch", List.of("age", "name"))
+                .create(new TextDescription(""), STANDARD);
+        assertThat(message)
+                .startsWith(String.format("%nExpecting%n  "))
+                .contains(exception.getClass().getName())
+                .endsWith(String.format(
+                        "%nto have a constraint violation on%n  \"nosuch\"%nbut had violations on%n  [\"age\", \"name\"]"));
+    }
+
+    @DisplayName("shouldHaveViolationOn(..) shows (none), unquoted, for an exception without a set of violations")
+    @Test
+    void shouldHaveViolationOn__None() {
+        final var message = ValidationAssertMessages
+                .shouldHaveViolationOn(new ConstraintViolationException(null), "name", null)
+                .create(new TextDescription(""), STANDARD);
+        assertThat(message).endsWith(String.format("%nbut had violations on%n  (none)"));
+    }
+
+    @DisplayName("shouldHaveParameterAt(..) renders its exact wording")
+    @Test
+    void shouldHaveParameterAt__() {
+        assertThat(ValidationAssertMessages.shouldHaveParameterAt(2, "greet", 2)
+                           .create(new TextDescription(""), STANDARD))
+                .isEqualTo(String.format("%nExpecting a parameter at index 2 of%n  \"greet\"%nbut it has 2 parameter(s)"));
+    }
+
+    @DisplayName("shouldHaveNodeAt(..) renders its exact wording, with the path by its own string")
+    @Test
+    void shouldHaveNodeAt__() {
+        final var path = path();
+        assertThat(ValidationAssertMessages.shouldHaveNodeAt(5, path, 1)
+                           .create(new TextDescription(""), STANDARD))
+                .isEqualTo(String.format("%nExpecting a node at index 5 of%n  %s%nbut it has 1 node(s)", path));
+    }
+
+    @DisplayName("nodeAt(..) fails with an AssertionError, not by iterating again, for an iterable usable only once")
+    @Test
+    void shouldHaveNodeAt__SingleUseIterable() {
+        final var nodes = java.util.stream.StreamSupport.stream(path().spliterator(), false);
+        final Iterable<Path.Node> once = nodes::iterator;
+        assertThatThrownBy(() -> AbstractPathAssert.nodeAt(once, 5))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("Expecting a node at index 5 of")
+                .hasMessageContaining("but it has 1 node(s)");
+    }
+
+    @DisplayName("shouldBeOfKind(..) renders its exact wording, with the subject and the node type unquoted")
+    @Test
+    void shouldBeOfKind__() {
+        final var node = path().iterator().next();
+        assertThat(ValidationAssertMessages
+                           .shouldBeOfKind("the node at index 0", node, ElementKind.METHOD, Path.MethodNode.class,
+                                           node.getKind())
+                           .create(new TextDescription(""), STANDARD))
+                .isEqualTo(String.format(
+                        "%nExpecting the node at index 0%n  %s%nto be of kind%n  METHOD%n"
+                        + "so that it can be narrowed to MethodNode, but its kind is%n  PROPERTY",
+                        node));
+    }
+
+    @DisplayName("shouldXxx(..) formats its arguments with the representation given, and prefixes the description")
+    @Test
+    void should__RepresentationAndDescription() {
+        final var representation = new StandardRepresentation() {
+            @Override
+            protected String toStringOf(final String s) {
+                return "<<" + s + ">>";
+            }
+        };
+        assertThat(ValidationAssertMessages.shouldHaveParameterAt(2, "greet", 2)
+                           .create(new TextDescription("case 42"), representation))
+                .startsWith("[case 42] ")
+                .contains("<<greet>>");
     }
 
     @DisplayName("the class cannot be instantiated")

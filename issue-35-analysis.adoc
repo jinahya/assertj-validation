@@ -377,9 +377,10 @@ Why not follow that layout here:
 * The factories of a separate package must be public to be reached from the assertions. On the class path, where most
   users are, `module-info` does not apply, so leaving the package unexported does not hide them: they would be public
   API without a compatibility promise.
-* There are few messages to hold. Only three are formatted by hand today:
+* There are few messages to hold. Only four were formatted by hand:
   `AbstractConstraintViolationExceptionAssert.hasViolationOn(..)`, `AbstractExecutableDescriptorAssert` (a parameter
-  index out of range) and `PathNodes` (a node index out of range). The failures of a validation already format with the
+  index out of range), and two in `PathNodes` (a node index out of range, and a node of another kind than the type it
+  is narrowed to). The failures of a validation already format with the
   assertion's `Representation` (`ValidationAssertMessages.formatValidationFailure(..)`), and the attribute checks use
   assertj-core's own messages.
 * Users who extend the `Abstract…Assert` classes write their own messages, or use assertj-core's; nothing asks for these.
@@ -389,8 +390,17 @@ What changes:
 * A message built with `BasicErrorMessageFactory` formats its arguments with the assertion's `Representation`;
   `failWithMessage(..)` formats them with `String.format`, and only the description with the `Representation`. So
   `usingRepresentation(..)` now reaches these messages, a `%d` becomes `%s`, and a string argument is quoted.
-* Failures are raised with `assertionError(..)`, never through `Failures`, which `main` has removed.
+* A failure of an assertion is raised with `assertionError(..)`, never through `Failures`, which `main` has removed.
+  The helpers that have no assertion, the protected static `AbstractPathAssert.nodeAt(..)` and the narrowing of the
+  node factories, throw `new AssertionError(message.create())`, with the configured representation.
+* An iterable of nodes is shown by its own `toString()`, not through the representation: the representation iterates
+  an iterable that does not override `toString()`, and the iterable given to `nodeAt(..)` may be iterable only once.
+* The exception in the message of `hasViolationOn(..)` is shown as AssertJ shows a throwable: with the first lines of
+  its stack trace.
 * Factory methods are named `shouldXxx(..)`, so moving them into an `error` package later is mechanical.
+* Done for the four messages: `ValidationAssertMessages.shouldHaveViolationOn(..)`, `shouldHaveParameterAt(..)`,
+  `shouldHaveNodeAt(..)` and `shouldBeOfKind(..)`. A private subclass of `BasicErrorMessageFactory` reaches its
+  protected `unquotedString(..)`, for text that is part of the sentence rather than a value.
 
 Add an exported `error` package only when the messages grow many, or when they are offered on purpose as an API for
 those who extend the assertions; then put it under the binary-compatibility check.

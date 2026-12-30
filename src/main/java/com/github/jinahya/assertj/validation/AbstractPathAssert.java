@@ -27,6 +27,7 @@ import org.assertj.core.api.Assertions;
 import org.assertj.core.api.EnumerableAssert;
 import org.assertj.core.api.ListAssert;
 import org.assertj.core.api.WritableAssertionInfo;
+import org.assertj.core.error.ErrorMessageFactory;
 import org.assertj.core.error.ShouldBeEmpty;
 import org.assertj.core.error.ShouldBeNullOrEmpty;
 import org.assertj.core.error.ShouldHaveSameSizeAs;
@@ -90,7 +91,7 @@ public abstract class AbstractPathAssert<SELF extends AbstractPathAssert<SELF>>
     protected static Path.Node nodeAt(final Iterable<? extends Path.Node> iterable, final int index) {
         Objects.requireNonNull(iterable, "iterable is null");
         PathNodes.checkIndex(index);
-        return PathNodes.nodeAt(iterable, index, AssertionError::new);
+        return PathNodes.nodeAt(iterable, index, PathNodes::detachedFailure);
     }
 
     /**
@@ -104,7 +105,7 @@ public abstract class AbstractPathAssert<SELF extends AbstractPathAssert<SELF>>
      */
     protected static <N extends Path.Node> N nodeAt(final Iterable<? extends Path.Node> iterable, final int index,
                                                     final Class<N> nodeType) {
-        return PathNodes.narrowAt(nodeAt(iterable, index), index, nodeType, AssertionError::new);
+        return PathNodes.narrowAt(nodeAt(iterable, index), index, nodeType, PathNodes::detachedFailure);
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -140,7 +141,7 @@ public abstract class AbstractPathAssert<SELF extends AbstractPathAssert<SELF>>
         PathNodes.checkIndex(index);
         isNotNull();
         // Use the origin assertion's failure handling for both lookup and narrowing.
-        final Function<String, AssertionError> failure = message -> failure("%s", message);
+        final Function<ErrorMessageFactory, AssertionError> failure = this::assertionError;
         final Path.Node node = PathNodes.nodeAt(actual, index, failure);
         final N narrowed = PathNodes.narrowAt(node, index, nodeType, failure);
         return inheritInfo(factory.createAssert(narrowed));

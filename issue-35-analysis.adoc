@@ -94,7 +94,8 @@ AssertJ Jakarta has one assertion this project lacks:
 assertThat(violation).hasConstraint(Email.class);
 ----
 
-Here the same check takes `extractingConstraintDescriptor().extractingAnnotation()…`.
+Here the same check takes `extractingConstraintDescriptor().extractingAnnotation()…`. (Since added here, with the same
+exact matching: see <<_take_what_is_missing>>.)
 
 === The exception
 
@@ -169,8 +170,9 @@ Navigation carries over `as(..)`, `withFailMessage(..)` and the representation.
 == Weak points in AssertJ Jakarta's module
 
 * Paths are matched only by `getPropertyPath().toString()`: there is no structured matching of nodes.
-* `hasConstraint` compares annotation types with `==`, so a composed or `@List`-wrapped constraint won't match what
-  users expect.
+* `hasConstraint` compares annotation types with `==` and leaves its semantics undocumented. Exact comparison turned out
+  to be right (see <<_take_what_is_missing>>): a constraint in a `@List` container is reported as itself, and the
+  Jakarta Validation API gives no way from a composing constraint back to the composed one.
 * `assertThat(Set<ConstraintViolation<T>>)` takes a `Set` only. A `List` or other `Collection` has to go through
   `InstanceOfAssertFactories`.
 * No AssertJ 4 support yet.
@@ -289,6 +291,24 @@ These fill the gap at the point where a test holds violations rather than a bean
 `ConstraintViolationException` thrown by a container (CDI or Spring method validation, JAX-RS, a JPA flush):
 
 . `AbstractConstraintViolationAssert`: add `hasConstraint(Class<? extends Annotation>)`.
++
+Done. It compares the annotation type of the reported constraint exactly, as AssertJ Jakarta does, and documents what
+that means, checked against Jakarta Validation 3.1 (§3.2, §3.3) and Hibernate Validator 8 and 9:
++
+[cols="2,1,1",options="header"]
+|===
+| Declared | Matches | Does not match
+
+| `@NotBlank` | `NotBlank.class` | `NotNull.class`
+| a `@Size` in `@Size.List` | `Size.class` | `Size.List.class`
+| `@ValidName`, composed of `@NotNull` | `NotNull.class` | `ValidName.class`
+| the same, with `@ReportAsSingleViolation` | `ValidName.class` | `NotNull.class`
+| the same, whose own validator fails | `ValidName.class` | `NotNull.class`
+|===
++
+A failure is assertj-core's, labelled `[constraint]`, as the other attribute checks are; a violation without a constraint
+descriptor fails as a mismatch. A matching `hasAnnotationType(..)` on `AbstractConstraintDescriptorAssert` is left for
+later: `extractingAnnotation()` covers it.
 . `AbstractIterableOfConstraintViolationsAssert`: add
 ** `hasViolation(path)` and `hasViolation(path, constraint)`
 ** `doesNotHaveViolation(path, constraint)` and `hasNoViolationsAt(path)`
@@ -336,7 +356,7 @@ new `violation(..)` joins the table when it is added.
 === Do better than the original
 
 * Decide and document how a constraint matches: by exact annotation type, or also through `@List` containers and
-  composing constraints. AssertJ Jakarta compares annotation types with `==`.
+  composing constraints. AssertJ Jakarta compares annotation types with `==`. Done: exactly, documented; see `hasConstraint(..)` above.
 * Accept any `Iterable` of violations, not only a `Set`.
 * Keep the path as a `String` for the shortcuts, but let the navigated violation reach the structured `Path` and node
   assertions through `extractingPropertyPath()`.

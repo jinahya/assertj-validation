@@ -156,20 +156,22 @@ class User_DescriptionAndOverride_Test {
     }
 
     /**
-     * The navigation this module owns, {@code nodes()} and {@code extracting*Node(index)}, hands the overriding message
-     * over lazily. Navigating further, into a node's properties, goes through assertj's own {@code extracting(..)},
-     * which copies the message eagerly, and so evaluates a supplier even on success.
+     * Every navigation, the path's own included, hands the overriding message over as assertj's {@code extracting(..)}
+     * does: eagerly, so a supplied message is evaluated by a successful navigation too. A lazy handover would refuse an
+     * overriding message set later on the navigated assertion.
      */
-    @DisplayName("a lazy message is not evaluated by successful node navigation")
+    @DisplayName("a lazy message is evaluated by successful node navigation, as by assertj's extracting(..)")
     @Test
     void paths_lazyOverride() throws Exception {
         final var method = Greeter.class.getMethod(Greeter.METHOD_NAME_GREET, String.class, int.class);
         final var path = applyValidator(v -> v.forExecutables()
                 .validateParameters(new Greeter("Jane"), method, new Object[]{" ", 1})
                 .iterator().next().getPropertyPath());
-        final var count = new AtomicInteger();
-        assertThatPath(path).withFailMessage(counting(count, "lazy")).extractingMethodNode(0).isNotNull();
-        assertThatPath(path).withFailMessage(counting(count, "lazy")).nodes().hasSize(2);
-        assertThat(count).hasValue(0);
+        final var node = new AtomicInteger();
+        assertThatPath(path).withFailMessage(counting(node, "lazy")).extractingMethodNode(0).isNotNull();
+        assertThat(node).hasPositiveValue();
+        final var nodes = new AtomicInteger();
+        assertThatPath(path).withFailMessage(counting(nodes, "lazy")).nodes().hasSize(2);
+        assertThat(nodes).hasPositiveValue();
     }
 }

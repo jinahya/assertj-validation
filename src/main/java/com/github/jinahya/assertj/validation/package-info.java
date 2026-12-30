@@ -1,3 +1,4 @@
+// @formatter:off
 /**
  * Defines assertion classes, based on top of <a href="https://assertj.github.io/doc/">AssertJ</a>, for fluently
  * verifying objects and values using <a href="https://beanvalidation.org/">Bean-Validation</a>.
@@ -94,6 +95,79 @@
  * // @end
  * // @end
  *}
+ * <h2>Verifying violations</h2>
+ * What validation produced is verified by property path and constraint, and a single violation, its path and its nodes,
+ * attribute by attribute.
+ * {@snippet lang = "java" id = "assertThatConstraintViolations":
+ * Set<ConstraintViolation<User>> violations = validator.validate(new User(null, -1));
+ *
+ * assertThatConstraintViolations(violations)
+ *         .hasViolationsOnlyOn("name", "age")       // no violation on another property
+ *         .hasViolationOn("name", NotBlank.class)
+ *         .doesNotHaveViolationOn("name", Size.class)
+ *         .violationOn("age")                       // the only violation on "age"
+ *         .hasConstraint(PositiveOrZero.class)
+ *         .hasMessageTemplate("{jakarta.validation.constraints.PositiveOrZero.message}")
+ *         .hasInvalidValue(-1);
+ *
+ * assertThatConstraintViolation(violation)
+ *         .extractingPropertyPath()
+ *         .hasSize(1)
+ *         .extractingPropertyNode(0)
+ *         .hasName("name");
+ *}
+ * <h2>Verifying exceptions</h2>
+ * When a framework, not the test, triggers validation, the same checks apply to the violations of the exception.
+ * {@snippet lang = "java" id = "assertThatConstraintViolationException":
+ * ConstraintViolationException thrown = catchThrowableOfType(
+ *         ConstraintViolationException.class, () -> service.register(new User(null, 0)));
+ *
+ * assertThatConstraintViolationException(thrown)
+ *         .hasViolationOn("register.arg0.name")
+ *         .extractingViolations()
+ *         .violationOn("register.arg0.name")
+ *         .hasConstraint(NotBlank.class);
+ *}
+ * <h2>Verifying methods and constructors</h2>
+ * {@snippet lang = "java" id = "executables":
+ * class Greeter {
+ *
+ *     Greeter(@NotBlank String name) { ... }
+ *
+ *     @NotNull String greet(@NotBlank String whom, @Positive int times) { ... }
+ * }
+ *
+ * Method greet = Greeter.class.getDeclaredMethod("greet", String.class, int.class);
+ * assertThatBean(greeter)
+ *         .hasValidParameters(greet, "world", 1)          // should pass
+ *         .doesNotHaveValidParameters(greet, "world", 0)  // should pass
+ *         .hasValidReturnValue(greet, "Hello, world!");   // should pass
+ *
+ * assertThatConstructor(Greeter.class.getDeclaredConstructor(String.class))
+ *         .doesNotHaveValidParameters(" ");               // should pass
+ *}
+ * <h2>Verifying metadata</h2>
+ * {@snippet lang = "java" id = "assertThatBeanDescriptor":
+ * assertThatBeanDescriptor(validator.getConstraintsForClass(User.class))
+ *         .hasConstraintsForProperty("name")
+ *         .extractingConstraintsForProperty("age")
+ *         .hasConstraints();
+ *}
+ * <h2>Choosing the validator, and soft assertions</h2>
+ * Without a validator, each assertion builds a factory and closes it; a test may hand its own in. Each assertion method
+ * can be collected softly through {@code SoftAssertions.proxy(..)}; a chain that navigates into a nested assertion is
+ * collected through {@code check(..)}.
+ * {@snippet lang = "java" id = "validatorAndSoft":
+ * try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
+ *     assertThatBean(user).usingValidatorFactory(factory).isValid();
+ *     assertThatBean(user).usingValidator(factory.getValidator()).targetingGroups(Senior.class).isNotValid();
+ * }
+ *
+ * SoftAssertions softly = new SoftAssertions();
+ * softly.proxy(BeanAssert.class, Object.class, user).isValid();
+ * softly.check(() -> assertThatConstraintViolations(violations).violationOn("name").hasConstraint(NotBlank.class));
+ * softly.assertAll();
+ *}
  * <p>
  * The entry points in {@link com.github.jinahya.assertj.validation.ValidationAssertions} cover the Jakarta Validation
  * API in three groups.
@@ -132,6 +206,7 @@
  * @author Jin Kwon &lt;onacit_at_gmail.com&gt;
  */
 package com.github.jinahya.assertj.validation;
+// @formatter:on
 /*-
  * #%L
  * assertj-validation

@@ -21,6 +21,8 @@ package com.github.jinahya.assertj.validation;
  */
 
 import jakarta.validation.ConstraintViolation;
+import org.assertj.core.api.AssertFactory;
+import org.assertj.core.description.Description;
 
 /**
  * A class for verifying iterables of {@link ConstraintViolation}s.
@@ -40,25 +42,34 @@ public class IterableOfConstraintViolationsAssert<T>
     }
 
     /**
-     * Creates an assertion for specified element.
+     * Creates an assertion for specified element, navigated to by {@code first()}, {@code last()}, {@code element(..)}
+     * or {@code singleElement()}, carrying this assertion's state.
      * <p>
-     * AssertJ 4 declares this method, and builds every element assertion through it; on AssertJ 3 it overrides nothing
-     * and serves {@link #toAssert(ConstraintViolation, String)}.
+     * The element assertion is created through {@code extracting(..)}, which hands it this assertion's description,
+     * representation and overriding error message, as the implementation of this method in AssertJ's {@code main} (4.0)
+     * does. A {@code null} {@code actual}, where AssertJ's {@code main} creates a placeholder after a failed soft
+     * navigation, gets a plain assertion, since {@code extracting(..)} would fail on it again. The description of this
+     * assertion is left as it was: AssertJ's {@code main} gives {@code extracting(..)}'s origin the description
+     * {@code "extracting"} when it has none.
      *
-     * @param value the element.
+     * @param value       the element.
+     * @param description the description of the navigation, e.g. {@code "check first element"}.
      * @return an assertion for {@code value}.
      */
-    @SuppressWarnings({
-            "java:S1161" // @Override; it overrides nothing on AssertJ 3
-    })
-    protected ConstraintViolationAssert<T> toAssert(final ConstraintViolation<T> value) {
-        return new ConstraintViolationAssert<>(value);
-    }
-
     @Override
     protected ConstraintViolationAssert<T> toAssert(final ConstraintViolation<T> value, final String description) {
-        return toAssert(value)
-                .describedAs(description);
+        if (actual == null) {
+            return toAssert(value).describedAs(description);
+        }
+        final AssertFactory<ConstraintViolation<T>, ConstraintViolationAssert<T>> factory = this::toAssert;
+        final Description before = getWritableAssertionInfo().description();
+        final ConstraintViolationAssert<T> navigated;
+        try {
+            navigated = extracting(a -> value, factory);
+        } finally {
+            getWritableAssertionInfo().description(before);
+        }
+        return navigated.describedAs(description);
     }
 
     @Override

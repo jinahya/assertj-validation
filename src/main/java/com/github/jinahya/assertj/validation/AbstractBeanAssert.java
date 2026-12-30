@@ -78,6 +78,7 @@ public abstract class AbstractBeanAssert<SELF extends AbstractBeanAssert<SELF, A
         return myself;
     }
 
+    // @formatter:off
     /**
      * Verifies that the {@code actual} value is valid.
      * <p>
@@ -101,6 +102,7 @@ public abstract class AbstractBeanAssert<SELF extends AbstractBeanAssert<SELF, A
      * @see #isValid(Consumer)
      * @see #isNotValid()
      */
+    // @formatter:on
     public SELF isValid() {
         return isValid(
                 i -> {
@@ -109,6 +111,7 @@ public abstract class AbstractBeanAssert<SELF extends AbstractBeanAssert<SELF, A
         );
     }
 
+    // @formatter:off
     /**
      * Verifies that the {@code actual} value is <em>not</em> valid.
      * <p>
@@ -132,6 +135,7 @@ public abstract class AbstractBeanAssert<SELF extends AbstractBeanAssert<SELF, A
      * @see #isValid(Consumer)
      * @see #isValid()
      */
+    // @formatter:on
     public SELF isNotValid() {
         return isNotValid(s -> {
             // does nothing
@@ -154,6 +158,7 @@ public abstract class AbstractBeanAssert<SELF extends AbstractBeanAssert<SELF, A
         return myself;
     }
 
+    // @formatter:off
     /**
      * Verifies that no constraint violations populated while validating all constraints placed on the property of
      * specified name of the {@code actual} value, while accepts the set of constraint violations which may be empty to
@@ -171,6 +176,7 @@ public abstract class AbstractBeanAssert<SELF extends AbstractBeanAssert<SELF, A
      * @see #hasValidProperty(String)
      * @see #doesNotHaveValidProperty(String)
      */
+    // @formatter:on
     public SELF hasValidProperty(final String propertyName,
                                  final Consumer<? super Set<ConstraintViolation<ACTUAL>>> consumer) {
         Objects.requireNonNull(propertyName, "propertyName is null");
@@ -188,6 +194,7 @@ public abstract class AbstractBeanAssert<SELF extends AbstractBeanAssert<SELF, A
         return myself;
     }
 
+    // @formatter:off
     /**
      * Verifies that no constraint violations populated while validating all constraints placed on the property of
      * specified name of the {@code actual} value.
@@ -220,6 +227,7 @@ public abstract class AbstractBeanAssert<SELF extends AbstractBeanAssert<SELF, A
      * @see #hasValidProperty(String, Consumer)
      * @see #doesNotHaveValidProperty(String)
      */
+    // @formatter:on
     public SELF hasValidProperty(final String propertyName) {
         return hasValidProperty(
                 propertyName,
@@ -229,6 +237,7 @@ public abstract class AbstractBeanAssert<SELF extends AbstractBeanAssert<SELF, A
         );
     }
 
+    // @formatter:off
     /**
      * Verifies that any constraint violation populated while validating all constraints placed on the property of
      * specified name of the {@code actual} value.
@@ -261,6 +270,7 @@ public abstract class AbstractBeanAssert<SELF extends AbstractBeanAssert<SELF, A
      * @see #hasValidProperty(String, Consumer)
      * @see #hasValidProperty(String)
      */
+    // @formatter:on
     public SELF doesNotHaveValidProperty(final String propertyName) {
         Objects.requireNonNull(propertyName, "propertyName is null");
         isNotNull();

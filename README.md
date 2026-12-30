@@ -103,6 +103,7 @@ All entry points are static methods of `ValidationAssertions`. As in AssertJ, `V
 `then…` (`thenBean(user).isValid()`), and a test class may implement `WithValidationAssertions` instead of importing
 them.
 
+<!-- snippet: usages -->
 ```java
 import static com.github.jinahya.assertj.validation.ValidationAssertions.*;
 
@@ -152,6 +153,7 @@ expected to be empty but contains 1 element(s)
 With nothing configured, each assertion builds a `ValidatorFactory` and closes it before returning. A suite which
 minds the cost hands in its own, which the assertions use but never close:
 
+<!-- snippet: validators -->
 ```java
 try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
     assertThatBean(user).usingValidatorFactory(factory).isValid();
@@ -163,6 +165,7 @@ try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
 
 Each assertion method can be intercepted by `SoftAssertions.proxy(..)`, so a failure is collected rather than thrown:
 
+<!-- snippet: soft-assertions -->
 ```java
 SoftAssertions softly = new SoftAssertions();
 softly.proxy(BeanAssert.class, Object.class, user).isValid();
@@ -170,10 +173,11 @@ softly.proxy(BeanAssert.class, Object.class, user).hasValidProperty("age");
 softly.assertAll(); // reports both
 ```
 
-On AssertJ 3.x and 4.0.0-M1, a chain which *navigates* into a nested assertion, e.g. `extractingPropertyPath()` or
-`extractingNode(0)`, is not a soft chain: released AssertJ re-proxies only the results of its own navigation methods.
+On AssertJ 3.x and 4.0.0-M1, a chain which *navigates* into a nested assertion, e.g. `extractingPropertyPath()`,
+`extractingNode(0)` or `violationOn("name")`, is not a soft chain: released AssertJ re-proxies only the results of its own navigation methods.
 Wrap such a chain in `check(..)`, which collects its first failure and lets the next check run:
 
+<!-- snippet: soft-navigation -->
 ```java
 softly.check(() -> assertThatConstraintViolation(violation).extractingPropertyPath().hasSize(1));
 ```
@@ -210,3 +214,24 @@ an AssertJ package that AssertJ does not export:
 
 More in the [wiki](https://github.com/jinahya/assertj-validation/wiki) and
 the [package-info](https://javadoc.io/doc/io.github.jinahya/assertj-validation/latest/com/github/jinahya/assertj/validation/package-summary.html).
+
+## Acknowledgements
+
+[AssertJ Jakarta](https://github.com/dan323/assertj-jakarta), by [@dan323](https://github.com/dan323), brings AssertJ
+to the Jakarta APIs: Validation, JSON, JAX-RS and Mail, each module asserting on that API's own value objects. Its
+maintainer kindly reached out in [#35](https://github.com/jinahya/assertj-validation/issues/35) to ask how the two
+libraries might divide the work, and looking closely at their careful, well-built project taught us a good deal. 0.7.3
+owes it these:
+
+- **Checks on violations a test already holds**: `hasConstraint(NotBlank.class)`, `hasViolationOn(path, constraint)`,
+  `hasViolationsOnlyOn(..)` and the navigation `violationOn(path)`, after AssertJ Jakarta's `hasConstraint(..)`,
+  `violation(..)` and `hasViolationsExactlyAt(..)`.
+- **One `ErrorMessageFactory` per failure message**, so that failures are formatted as AssertJ's own.
+- **Navigation that keeps the assertion's state**: every `extracting…` and `violationOn(..)` now carries over the
+  description, the overriding message and the representation, as its `AssertionStates.withStateOf(..)` does.
+- **A binary-compatibility check** against the last release, with `japicmp-maven-plugin`.
+- **Examples that are compiled and run**, as its guide's are, so that the README cannot drift from the API.
+
+The two keep to their own parts: this library starts from the bean, running validation and asserting on its result and
+metadata, while AssertJ Jakarta asserts on what the Jakarta APIs hand a test. If you assert on JSON, JAX-RS or Mail
+values too, have a look at it. Thank you, Daniel and AssertJ Jakarta.

@@ -22,6 +22,7 @@ package com.github.jinahya.assertj.validation;
 
 import jakarta.validation.ElementKind;
 import jakarta.validation.Path;
+import org.assertj.core.error.ErrorMessageFactory;
 
 import java.util.Map;
 import java.util.function.Function;
@@ -50,23 +51,18 @@ final class PathNodes {
     }
 
     static Path.Node nodeAt(final Iterable<? extends Path.Node> iterable, final int index,
-                            final Function<String, AssertionError> failure) {
+                            final Function<? super ErrorMessageFactory, AssertionError> failure) {
         int size = 0;
         for (final Path.Node node : iterable) {
             if (size++ == index) {
                 return node;
             }
         }
-        throw failure.apply(String.format(
-                "%nExpecting a node at index %1$d of%n  <%2$s>%nbut it has %3$d node(s)",
-                index,
-                iterable,
-                size
-        ));
+        throw failure.apply(ValidationAssertMessages.shouldHaveNodeAt(index, iterable, size));
     }
 
     static <N extends Path.Node> N narrowAt(final Path.Node node, final int index, final Class<N> nodeType,
-                                            final Function<String, AssertionError> failure) {
+                                            final Function<? super ErrorMessageFactory, AssertionError> failure) {
         if (nodeType == Path.Node.class) {
             return nodeType.cast(node);
         }
@@ -77,34 +73,34 @@ final class PathNodes {
         if (node == null) {
             return null;
         }
-        return narrow(node, nodeType, () -> "the node", AssertionError::new);
+        return narrow(node, nodeType, () -> "the node", PathNodes::detachedFailure);
     }
 
     private static <N extends Path.Node> N narrow(final Path.Node node, final Class<N> nodeType,
                                                   final Supplier<String> description,
-                                                  final Function<String, AssertionError> failure) {
+                                                  final Function<? super ErrorMessageFactory, AssertionError> failure) {
         final ElementKind expected = KIND_BY_NODE_TYPE.get(nodeType);
         if (expected != null) {
             // Hibernate Validator implements several node interfaces with one class. The kind determines which
             // interface is valid for this node.
             final ElementKind kind = node.getKind();
             if (kind != expected) {
-                throw failure.apply(String.format(
-                        "%nExpecting %1$s%n"
-                        + "  <%2$s>%n"
-                        + "to be of kind%n"
-                        + "  <%3$s>%n"
-                        + "so that it can be narrowed to <%4$s>, but its kind is%n"
-                        + "  <%5$s>",
-                        description.get(),
-                        node,
-                        expected,
-                        nodeType.getSimpleName(),
-                        kind
-                ));
+                throw failure.apply(
+                        ValidationAssertMessages.shouldBeOfKind(description.get(), node, expected, nodeType, kind));
             }
         }
         return node.as(nodeType);
+    }
+
+    /**
+     * Creates a failure, out of any assertion, with specified message; for the helpers that have no assertion whose
+     * description and representation would apply.
+     *
+     * @param message a factory of the message.
+     * @return a failure with the message, formatted with the configured representation.
+     */
+    static AssertionError detachedFailure(final ErrorMessageFactory message) {
+        return new AssertionError(message.create());
     }
 
     private PathNodes() {

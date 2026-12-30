@@ -42,22 +42,6 @@ public class IterableOfConstraintViolationsAssert<T>
     }
 
     /**
-     * Creates an assertion for specified element.
-     * <p>
-     * AssertJ 4 declares this method, and builds every element assertion through it; on AssertJ 3 it overrides nothing
-     * and serves {@link #toAssert(ConstraintViolation, String)}.
-     *
-     * @param value the element.
-     * @return an assertion for {@code value}.
-     */
-    @SuppressWarnings({
-            "java:S1161" // @Override; it overrides nothing on AssertJ 3
-    })
-    protected ConstraintViolationAssert<T> toAssert(final ConstraintViolation<T> value) {
-        return new ConstraintViolationAssert<>(value);
-    }
-
-    /**
      * Creates an assertion for specified element, navigated to by {@code first()}, {@code last()}, {@code element(..)}
      * or {@code singleElement()}, carrying this assertion's state.
      * <p>

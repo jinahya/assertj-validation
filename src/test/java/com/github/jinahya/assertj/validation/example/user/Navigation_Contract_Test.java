@@ -116,6 +116,15 @@ class Navigation_Contract_Test {
                                    .first(ValidationInstanceOfAssertFactories.constraintViolation())),
                 navigation("violations -> filteredOn(..) -> first()",
                            c -> violationsAssert(c, violations).filteredOn(v -> true).first()),
+                navigation("violations -> violationOn(path)",
+                           c -> violationsAssert(c, violations).violationOn(String.valueOf(violation.getPropertyPath()))),
+                navigation("violations -> violationOn(path, constraint)",
+                           c -> violationsAssert(c, violations).violationOn(
+                                   String.valueOf(violation.getPropertyPath()),
+                                   violation.getConstraintDescriptor().getAnnotation().annotationType())),
+                navigation("violations -> violationOn(path) -> propertyPath",
+                           c -> violationsAssert(c, violations).violationOn(String.valueOf(violation.getPropertyPath()))
+                                   .extractingPropertyPath()),
                 navigation("violations -> first() -> propertyPath",
                            c -> violationsAssert(c, violations).first().extractingPropertyPath()),
                 navigation("bean -> violations -> first()",

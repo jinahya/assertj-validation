@@ -25,6 +25,7 @@ import jakarta.validation.ConstraintViolationException;
 import org.assertj.core.api.AbstractThrowableAssert;
 import org.assertj.core.api.CollectionAssert;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -85,14 +86,13 @@ public abstract class AbstractConstraintViolationExceptionAssert<
         Objects.requireNonNull(expectedPropertyPath, "expectedPropertyPath is null");
         isNotNull();
         final Set<ConstraintViolation<?>> violations = actual.getConstraintViolations();
-        if (violations == null
-            || violations.stream().noneMatch(v -> expectedPropertyPath.equals(String.valueOf(v.getPropertyPath())))) {
+        if (violations == null || violations.stream().noneMatch(Violations.on(expectedPropertyPath, null))) {
             throw assertionError(ValidationAssertMessages.shouldHaveViolationOn(
                     actual,
                     expectedPropertyPath,
-                    violations == null
-                            ? null
-                            : violations.stream().map(v -> String.valueOf(v.getPropertyPath())).sorted().toList()
+                    null,
+                    null,
+                    violations == null ? null : List.copyOf(violations)
             ));
         }
         return myself;

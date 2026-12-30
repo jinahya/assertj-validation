@@ -624,27 +624,11 @@ public abstract class AbstractConstraintViolationAssert<
     public SELF hasConstraint(final Class<? extends Annotation> expectedConstraint) {
         Objects.requireNonNull(expectedConstraint, "expectedConstraint is null");
         ValidationAssertMessages.describedAsAttribute(
-                        isNotNull().extracting(AbstractConstraintViolationAssert::constraintTypeOf,
+                        isNotNull().extracting(Violations::constraintTypeOf,
                                                InstanceOfAssertFactories.CLASS),
                         "constraint"
                 )
                 .isEqualTo(expectedConstraint);
         return myself;
-    }
-
-    /**
-     * Returns the annotation type of the constraint specified violation reports.
-     *
-     * @param violation the violation.
-     * @return the annotation type of the constraint; {@code null} when the violation has no constraint descriptor, or
-     *         its descriptor has no annotation.
-     */
-    private static Class<? extends Annotation> constraintTypeOf(final ConstraintViolation<?> violation) {
-        final ConstraintDescriptor<?> descriptor = violation.getConstraintDescriptor();
-        if (descriptor == null) {
-            return null;
-        }
-        final Annotation annotation = descriptor.getAnnotation();
-        return annotation == null ? null : annotation.annotationType();
     }
 }

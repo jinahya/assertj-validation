@@ -170,8 +170,8 @@ softly.proxy(BeanAssert.class, Object.class, user).hasValidProperty("age");
 softly.assertAll(); // reports both
 ```
 
-On AssertJ 3.x and 4.0.0-M1, a chain which *navigates* into a nested assertion, e.g. `extractingPropertyPath()` or
-`extractingNode(0)`, is not a soft chain: released AssertJ re-proxies only the results of its own navigation methods.
+On AssertJ 3.x and 4.0.0-M1, a chain which *navigates* into a nested assertion, e.g. `extractingPropertyPath()`,
+`extractingNode(0)` or `violationOn("name")`, is not a soft chain: released AssertJ re-proxies only the results of its own navigation methods.
 Wrap such a chain in `check(..)`, which collects its first failure and lets the next check run:
 
 ```java

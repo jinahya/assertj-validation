@@ -30,7 +30,10 @@ import org.assertj.core.error.BasicErrorMessageFactory;
 import org.assertj.core.error.ErrorMessageFactory;
 import org.assertj.core.presentation.Representation;
 
+import java.lang.annotation.Annotation;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -61,23 +64,132 @@ final class ValidationAssertMessages {
     }
 
     /**
-     * Creates a message for a {@link ConstraintViolationException} carrying no violation on an expected property path.
+     * Creates a message for violations of which none is on an expected property path, and, unless {@code null}, of an
+     * expected constraint and with an expected message.
      *
-     * @param actual                the exception.
-     * @param expectedPropertyPath  the expected property path.
-     * @param violatedPropertyPaths the property paths of the violations the exception carries; {@code null} when it
-     *                              carries no set of violations, shown as {@code (none)}.
+     * @param subject    what carries the violations, e.g. a {@link ConstraintViolationException}, shown before them;
+     *                   {@code null} when the violations are the subject.
+     * @param path       the expected property path.
+     * @param constraint the expected annotation type of the constraint; {@code null} for any.
+     * @param message    the expected interpolated message; {@code null} for any.
+     * @param violations the violations; {@code null} when the subject carries no set of violations, shown as
+     *                   {@code (none)}.
      * @return a factory of the message.
      */
-    static ErrorMessageFactory shouldHaveViolationOn(final ConstraintViolationException actual,
-                                                     final String expectedPropertyPath,
-                                                     final List<String> violatedPropertyPaths) {
-        return new Message(
-                "%nExpecting%n  %s%nto have a constraint violation on%n  %s%nbut had violations on%n  %s",
-                actual,
-                expectedPropertyPath,
-                violatedPropertyPaths == null ? Message.unquoted("(none)") : violatedPropertyPaths
-        );
+    static ErrorMessageFactory shouldHaveViolationOn(final Object subject, final String path,
+                                                     final Class<? extends Annotation> constraint,
+                                                     final String message,
+                                                     final List<? extends ConstraintViolation<?>> violations) {
+        final StringBuilder format = new StringBuilder();
+        final List<Object> arguments = new ArrayList<>();
+        if (subject != null) {
+            format.append("%nExpecting%n  %s%nto have a constraint violation on%n  %s");
+            arguments.add(subject);
+        } else {
+            format.append("%nExpecting a constraint violation on%n  %s");
+        }
+        arguments.add(path);
+        if (constraint != null) {
+            format.append("%nof constraint%n  %s");
+            arguments.add(Message.unquoted(Violations.nameOf(constraint)));
+        }
+        if (message != null) {
+            format.append("%nwith message%n  %s");
+            arguments.add(message);
+        }
+        format.append("%nbut had%n%s");
+        arguments.add(Message.unquoted(Violations.list(violations == null ? List.of() : violations)));
+        return new Message(format.toString(), arguments.toArray());
+    }
+
+    /**
+     * Creates a message for violations of which some are on a property path, and, unless {@code null}, of a constraint,
+     * where none is expected.
+     *
+     * @param path       the property path.
+     * @param constraint the annotation type of the constraint; {@code null} for any.
+     * @param matches    the violations on {@code path}, of {@code constraint}.
+     * @return a factory of the message.
+     */
+    static ErrorMessageFactory shouldNotHaveViolationOn(final String path, final Class<? extends Annotation> constraint,
+                                                        final List<? extends ConstraintViolation<?>> matches) {
+        return constraint == null
+                ? new Message("%nExpecting no constraint violation on%n  %s%nbut had%n%s",
+                              path, Message.unquoted(Violations.list(matches)))
+                : new Message("%nExpecting no constraint violation on%n  %s%nof constraint%n  %s%nbut had%n%s",
+                              path, Message.unquoted(Violations.nameOf(constraint)),
+                              Message.unquoted(Violations.list(matches)));
+    }
+
+    /**
+     * Creates a message for violations whose property paths are not exactly the expected ones.
+     *
+     * @param expected   the expected property paths.
+     * @param missing    the expected property paths no violation is on.
+     * @param unexpected the property paths of violations which are not expected.
+     * @param violations the violations.
+     * @return a factory of the message.
+     */
+    static ErrorMessageFactory shouldHaveViolationsOnlyOn(final Collection<String> expected,
+                                                          final Collection<String> missing,
+                                                          final Collection<String> unexpected,
+                                                          final List<? extends ConstraintViolation<?>> violations) {
+        final StringBuilder format = new StringBuilder("%nExpecting constraint violations on%n  %s%nonly, but");
+        final List<Object> arguments = new ArrayList<>();
+        arguments.add(expected);
+        if (!missing.isEmpty()) {
+            format.append("%nhad none on%n  %s");
+            arguments.add(missing);
+        }
+        if (!unexpected.isEmpty()) {
+            format.append("%nhad some on%n  %s");
+            arguments.add(unexpected);
+        }
+        format.append("%namong%n%s");
+        arguments.add(Message.unquoted(Violations.list(violations)));
+        return new Message(format.toString(), arguments.toArray());
+    }
+
+    /**
+     * Creates a message for violations of which not exactly one is on a property path, and, unless {@code null}, of a
+     * constraint.
+     *
+     * @param path       the property path.
+     * @param constraint the annotation type of the constraint; {@code null} for any.
+     * @param matches    the violations on {@code path}, of {@code constraint}.
+     * @param violations all the violations.
+     * @return a factory of the message.
+     */
+    static ErrorMessageFactory shouldHaveSingleViolationOn(final String path,
+                                                           final Class<? extends Annotation> constraint,
+                                                           final List<? extends ConstraintViolation<?>> matches,
+                                                           final List<? extends ConstraintViolation<?>> violations) {
+        final StringBuilder format = new StringBuilder("%nExpecting exactly one constraint violation on%n  %s");
+        final List<Object> arguments = new ArrayList<>();
+        arguments.add(path);
+        if (constraint != null) {
+            format.append("%nof constraint%n  %s");
+            arguments.add(Message.unquoted(Violations.nameOf(constraint)));
+        }
+        if (matches.isEmpty()) {
+            format.append("%nbut had none, among%n%s");
+            arguments.add(Message.unquoted(Violations.list(violations)));
+        } else {
+            format.append("%nbut had %s%n%s");
+            arguments.add(matches.size());
+            arguments.add(Message.unquoted(Violations.list(matches)));
+        }
+        return new Message(format.toString(), arguments.toArray());
+    }
+
+    /**
+     * Creates a message for violations which contain a {@code null}.
+     *
+     * @param index the index of the first {@code null}.
+     * @return a factory of the message.
+     */
+    static ErrorMessageFactory shouldNotContainNullViolation(final int index) {
+        return new Message("%nExpecting constraint violations without null, but had null at index %s", index);
     }
 
     /**

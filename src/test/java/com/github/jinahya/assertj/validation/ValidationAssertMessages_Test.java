@@ -26,6 +26,7 @@ import jakarta.validation.ElementKind;
 import jakarta.validation.Path;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import org.assertj.core.description.TextDescription;
 import org.assertj.core.presentation.StandardRepresentation;
 import org.junit.jupiter.api.DisplayName;
@@ -150,27 +151,107 @@ class ValidationAssertMessages_Test {
         return validate(new Bean("  ", 1)).iterator().next().getPropertyPath();
     }
 
-    @DisplayName("shouldHaveViolationOn(..) names the expected path and the violated paths, quoted")
+    private static ConstraintViolation<Bean> nameViolation() {
+        return validate(new Bean("  ", 1)).iterator().next();
+    }
+
+    private static String entry(final ConstraintViolation<?> violation) {
+        return String.format("  -> propertyPath: %1$s%n     constraint  : %2$s%n     message     : %3$s",
+                             violation.getPropertyPath(), NotBlank.class.getCanonicalName(), violation.getMessage());
+    }
+
+    @DisplayName("shouldHaveViolationOn(..) lists every violation, after the exception that carries them")
     @Test
-    void shouldHaveViolationOn__() {
-        final var exception = new ConstraintViolationException(validate(new Bean("  ", 11)));
+    void shouldHaveViolationOn__Subject() {
+        final var violation = nameViolation();
+        final var exception = new ConstraintViolationException(Set.of(violation));
         final var message = ValidationAssertMessages
-                .shouldHaveViolationOn(exception, "nosuch", List.of("age", "name"))
+                .shouldHaveViolationOn(exception, "nosuch", null, null, List.of(violation))
                 .create(new TextDescription(""), STANDARD);
         assertThat(message)
                 .startsWith(String.format("%nExpecting%n  "))
                 .contains(exception.getClass().getName())
-                .endsWith(String.format(
-                        "%nto have a constraint violation on%n  \"nosuch\"%nbut had violations on%n  [\"age\", \"name\"]"));
+                .endsWith(String.format("%nto have a constraint violation on%n  \"nosuch\"%nbut had%n%s",
+                                        entry(violation)));
     }
 
-    @DisplayName("shouldHaveViolationOn(..) shows (none), unquoted, for an exception without a set of violations")
+    @DisplayName("shouldHaveViolationOn(..) shows (none) for an exception without a set of violations")
     @Test
     void shouldHaveViolationOn__None() {
         final var message = ValidationAssertMessages
-                .shouldHaveViolationOn(new ConstraintViolationException(null), "name", null)
+                .shouldHaveViolationOn(new ConstraintViolationException(null), "name", null, null, null)
                 .create(new TextDescription(""), STANDARD);
-        assertThat(message).endsWith(String.format("%nbut had violations on%n  (none)"));
+        assertThat(message).endsWith(String.format("%nbut had%n  (none)"));
+    }
+
+    @DisplayName("shouldHaveViolationOn(..) names the expected constraint and message, when given")
+    @Test
+    void shouldHaveViolationOn__ConstraintAndMessage() {
+        final var violation = nameViolation();
+        assertThat(ValidationAssertMessages
+                           .shouldHaveViolationOn(null, "name", NotNull.class, "x", List.of(violation))
+                           .create(new TextDescription(""), STANDARD))
+                .isEqualTo(String.format(
+                        "%nExpecting a constraint violation on%n  \"name\"%nof constraint%n  %s%nwith message%n"
+                        + "  \"x\"%nbut had%n%s",
+                        NotNull.class.getCanonicalName(), entry(violation)));
+    }
+
+    @DisplayName("shouldNotHaveViolationOn(..) lists the violations found")
+    @Test
+    void shouldNotHaveViolationOn__() {
+        final var violation = nameViolation();
+        assertThat(ValidationAssertMessages.shouldNotHaveViolationOn("name", null, List.of(violation))
+                           .create(new TextDescription(""), STANDARD))
+                .isEqualTo(String.format("%nExpecting no constraint violation on%n  \"name\"%nbut had%n%s",
+                                         entry(violation)));
+        assertThat(ValidationAssertMessages.shouldNotHaveViolationOn("name", NotBlank.class, List.of(violation))
+                           .create(new TextDescription(""), STANDARD))
+                .isEqualTo(String.format(
+                        "%nExpecting no constraint violation on%n  \"name\"%nof constraint%n  %s%nbut had%n%s",
+                        NotBlank.class.getCanonicalName(), entry(violation)));
+    }
+
+    @DisplayName("shouldHaveViolationsOnlyOn(..) names the missing and the unexpected paths")
+    @Test
+    void shouldHaveViolationsOnlyOn__() {
+        final var violation = nameViolation();
+        assertThat(ValidationAssertMessages
+                           .shouldHaveViolationsOnlyOn(List.of("age"), List.of("age"), List.of("name"),
+                                                       List.of(violation))
+                           .create(new TextDescription(""), STANDARD))
+                .isEqualTo(String.format(
+                        "%nExpecting constraint violations on%n  [\"age\"]%nonly, but%nhad none on%n  [\"age\"]%n"
+                        + "had some on%n  [\"name\"]%namong%n%s",
+                        entry(violation)));
+    }
+
+    @DisplayName("shouldHaveSingleViolationOn(..) lists all the violations when none matches, the matches otherwise")
+    @Test
+    void shouldHaveSingleViolationOn__() {
+        final var violation = nameViolation();
+        assertThat(ValidationAssertMessages
+                           .shouldHaveSingleViolationOn("age", null, List.of(), List.of(violation))
+                           .create(new TextDescription(""), STANDARD))
+                .isEqualTo(String.format(
+                        "%nExpecting exactly one constraint violation on%n  \"age\"%nbut had none, among%n%s",
+                        entry(violation)));
+        assertThat(ValidationAssertMessages
+                           .shouldHaveSingleViolationOn("name", NotBlank.class, List.of(violation, violation),
+                                                        List.of(violation, violation))
+                           .create(new TextDescription(""), STANDARD))
+                .isEqualTo(String.format(
+                        "%nExpecting exactly one constraint violation on%n  \"name\"%nof constraint%n  %s%n"
+                        + "but had 2%n%s%n%s",
+                        NotBlank.class.getCanonicalName(), entry(violation), entry(violation)));
+    }
+
+    @DisplayName("shouldNotContainNullViolation(..) names the index")
+    @Test
+    void shouldNotContainNullViolation__() {
+        assertThat(ValidationAssertMessages.shouldNotContainNullViolation(3)
+                           .create(new TextDescription(""), STANDARD))
+                .isEqualTo(String.format("%nExpecting constraint violations without null, but had null at index 3"));
     }
 
     @DisplayName("shouldHaveParameterAt(..) renders its exact wording")

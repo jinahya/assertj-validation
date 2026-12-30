@@ -398,8 +398,18 @@ line by line after removing indentation, with the region `id` of the test; an `i
 imports. An unmarked block, a missing or extra id, or a changed line fails the build. The wiki, a separate repository
 outside the build, is not covered.
 . Optional: an OSGi manifest, if anyone asks for it.
++
+Deferred. AssertJ and `jakarta.validation-api` ship OSGi metadata, but this library's JPMS descriptor is tested in CI
+and nobody has asked for OSGi; version ranges across AssertJ 3 and 4 would need upkeep, and a wrong one would harm OSGi
+users more than none.
 . Optional: written conventions for contributors (test naming and structure, message style), and release notes
   generated from pull request labels.
++
+Done, briefly. `CHANGELOG.md` keeps an *Unreleased* section, now listing this branch's changes, including the
+deprecation of `extractingConstraintViolations()`; at a release it becomes that version's notes. `CONTRIBUTING.md`
+names the build, the compatibility and README checks, and the conventions: test naming, failure messages through
+`ValidationAssertMessages`, navigations through `extracting(..)`, attributes compared by their own semantics. Release notes come from the changelog, not from pull request labels: this branch lands as one pull request,
+whose labels would hide the deprecation.
 
 === Do better than the original
 

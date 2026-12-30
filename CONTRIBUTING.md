@@ -20,8 +20,9 @@ CI also builds the Javadoc with `-Dmaven.javadoc.failOnWarnings=true`.
 
 ## Conventions
 
-- **Tests** are named after the class and the subject under test, `<Class>_<Subject>_Test`, e.g.
-  `ConstraintViolationAssert_Constraint_Test`; tests on example beans live under `example/`, by bean.
+- **Tests** are named after the class under test, `<Class>_Test`, or, when a class has several, after the class and
+  the subject, `<Class>_<Subject>_Test`, e.g. `ConstraintViolationAssert_Constraint_Test`; tests on example beans live
+  under `example/`, by bean.
 - **Failure messages** are raised with `assertionError(..)` and a factory of `ValidationAssertMessages`, not with
   `failWithMessage(..)`, so that they honour the assertion's representation; test their wording in
   `ValidationAssertMessages_Test`.

@@ -1,3 +1,4 @@
+// @formatter:off
 /**
  * Defines assertion classes, based on top of <a href="https://assertj.github.io/doc/">AssertJ</a>, for fluently
  * verifying objects and values using <a href="https://beanvalidation.org/">Bean-Validation</a>.
@@ -95,8 +96,8 @@
  * // @end
  *}
  * <h2>Verifying violations</h2>
- * What validation produced is verified by property path and constraint, and a single violation, its path and its
- * nodes, attribute by attribute.
+ * What validation produced is verified by property path and constraint, and a single violation, its path and its nodes,
+ * attribute by attribute.
  * {@snippet lang = "java" id = "assertThatConstraintViolations":
  * Set<ConstraintViolation<User>> violations = validator.validate(new User(null, -1));
  *
@@ -153,9 +154,9 @@
  *         .hasConstraints();
  *}
  * <h2>Choosing the validator, and soft assertions</h2>
- * Without a validator, each assertion builds a factory and closes it; a test may hand its own in. Each assertion
- * method can be collected softly through {@code SoftAssertions.proxy(..)}; a chain that navigates into a nested
- * assertion is collected through {@code check(..)}.
+ * Without a validator, each assertion builds a factory and closes it; a test may hand its own in. Each assertion method
+ * can be collected softly through {@code SoftAssertions.proxy(..)}; a chain that navigates into a nested assertion is
+ * collected through {@code check(..)}.
  * {@snippet lang = "java" id = "validatorAndSoft":
  * try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
  *     assertThatBean(user).usingValidatorFactory(factory).isValid();
@@ -205,6 +206,7 @@
  * @author Jin Kwon &lt;onacit_at_gmail.com&gt;
  */
 package com.github.jinahya.assertj.validation;
+// @formatter:on
 /*-
  * #%L
  * assertj-validation

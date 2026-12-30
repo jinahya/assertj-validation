@@ -83,6 +83,7 @@ public abstract class AbstractPropertyAssert<SELF extends AbstractPropertyAssert
         return myself;
     }
 
+    // @formatter:off
     /**
      * Verifies that the {@code actual} value is valid for the property of specified name of specified bean type.
      * <p>
@@ -116,6 +117,7 @@ public abstract class AbstractPropertyAssert<SELF extends AbstractPropertyAssert
      *         method relies.
      * @see #isValidFor(Class, String, Consumer)
      */
+    // @formatter:on
     public <T> SELF isValidFor(final Class<T> beanType, final String propertyName) {
         return isValidFor(
                 beanType,
@@ -125,6 +127,7 @@ public abstract class AbstractPropertyAssert<SELF extends AbstractPropertyAssert
         );
     }
 
+    // @formatter:off
     /**
      * Verifies that the {@code actual} value is <em>not</em> valid for the property of specified name of specified bean
      * type.
@@ -159,6 +162,7 @@ public abstract class AbstractPropertyAssert<SELF extends AbstractPropertyAssert
      *         method relies.
      * @see #isValidFor(Class, String, Consumer)
      */
+    // @formatter:on
     public <T> SELF isNotValidFor(final Class<T> beanType, final String propertyName) {
         Objects.requireNonNull(beanType, "beanType is null");
         Objects.requireNonNull(propertyName, "propertyName is null");

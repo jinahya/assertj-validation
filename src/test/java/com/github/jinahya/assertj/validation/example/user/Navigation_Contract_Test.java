@@ -117,7 +117,8 @@ class Navigation_Contract_Test {
                 navigation("violations -> filteredOn(..) -> first()",
                            c -> violationsAssert(c, violations).filteredOn(v -> true).first()),
                 navigation("violations -> violationOn(path)",
-                           c -> violationsAssert(c, violations).violationOn(String.valueOf(violation.getPropertyPath()))),
+                           c -> violationsAssert(c, violations).violationOn(
+                                   String.valueOf(violation.getPropertyPath()))),
                 navigation("violations -> violationOn(path, constraint)",
                            c -> violationsAssert(c, violations).violationOn(
                                    String.valueOf(violation.getPropertyPath()),
@@ -132,7 +133,8 @@ class Navigation_Contract_Test {
                                    .extractingViolations().first()),
                 navigation("exception -> violations",
                            c -> ((AbstractConstraintViolationExceptionAssert<?>) c.apply(
-                                   assertThatConstraintViolationException(new ConstraintViolationException(violations))))
+                                   assertThatConstraintViolationException(
+                                           new ConstraintViolationException(violations))))
                                    .extractingViolations()),
                 navigation("path -> node",
                            c -> pathAssert(c, violation).extractingNode(0)),
@@ -160,7 +162,8 @@ class Navigation_Contract_Test {
     @ParameterizedTest(name = "{0}")
     @MethodSource("navigations")
     void should_carry_the_overriding_message(final String name,
-                                             final Function<UnaryOperator<AbstractAssert<?, ?>>, AbstractAssert<?, ?>> navigation) {
+                                             final Function<UnaryOperator<AbstractAssert<?, ?>>,
+                                                     AbstractAssert<?, ?>> navigation) {
         final AbstractAssert<?, ?> navigated = navigation.apply(a -> a.withFailMessage(OVERRIDE));
         assertThatThrownBy(navigated::isNull)
                 .hasMessageContaining(OVERRIDE);
@@ -205,7 +208,8 @@ class Navigation_Contract_Test {
         org.assertj.core.api.Assertions.assertThat(softly.errorsCollected()).hasSize(1);
     }
 
-    @org.junit.jupiter.api.DisplayName("a soft navigation to the first of null violations is collected once, not thrown")
+    @org.junit.jupiter.api.DisplayName(
+            "a soft navigation to the first of null violations is collected once, not thrown")
     @org.junit.jupiter.api.Test
     void should_collect_a_failed_soft_element_navigation_from_null() {
         final var softly = new org.assertj.core.api.SoftAssertions();

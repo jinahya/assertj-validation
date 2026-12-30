@@ -36,8 +36,8 @@ import java.util.Set;
  * <p>
  * The violations of an exception may come from beans of different types, while
  * {@link AbstractIterableOfConstraintViolationsAssert} is typed for one root bean type: {@link #extractingViolations()}
- * returns one with that type unknown, {@code ?}, which verifies the violations by property path, constraint and
- * message whatever their beans.
+ * returns one with that type unknown, {@code ?}, which verifies the violations by property path, constraint and message
+ * whatever their beans.
  *
  * @param <SELF> self type parameter
  * @author Jin Kwon &lt;onacit_at_gmail.com&gt;
@@ -64,8 +64,8 @@ public abstract class AbstractConstraintViolationExceptionAssert<
 
     /**
      * Returns an assertion on the {@code actual} exception's
-     * {@link ConstraintViolationException#getConstraintViolations() constraintViolations}, with what the assertion on
-     * a set of violations verifies, such as {@code hasViolationOn(path, constraint)} and {@code violationOn(path)}.
+     * {@link ConstraintViolationException#getConstraintViolations() constraintViolations}, with what the assertion on a
+     * set of violations verifies, such as {@code hasViolationOn(path, constraint)} and {@code violationOn(path)}.
      * {@snippet lang = "java" id = "extractingViolations":
      * assertThatConstraintViolationException(thrown)
      *         .extractingViolations()
@@ -93,12 +93,12 @@ public abstract class AbstractConstraintViolationExceptionAssert<
     /**
      * Creates an assertion on specified violations of an exception.
      * <p>
-     * The assertion is typed for violations of one root bean type, which the violations of an exception need not
-     * share. The cast is not sound in itself: a {@code ConstraintViolation<User>} is no
-     * {@code ConstraintViolation<Object>}, and its {@code getRootBeanClass()} would claim {@code Class<Object>} while
-     * returning {@code User.class}. It is contained by returning the assertion with its root bean type unknown,
-     * {@code ?}: no caller can then pass a value or a class as one of {@code Object}, and the checks that take one,
-     * such as {@code hasRootBean(..)} and {@code hasRootBeanClass(..)}, only compare it.
+     * The assertion is typed for violations of one root bean type, which the violations of an exception need not share.
+     * The cast is not sound in itself: a {@code ConstraintViolation<User>} is no {@code ConstraintViolation<Object>},
+     * and its {@code getRootBeanClass()} would claim {@code Class<Object>} while returning {@code User.class}. It is
+     * contained by returning the assertion with its root bean type unknown, {@code ?}: no caller can then pass a value
+     * or a class as one of {@code Object}, and the checks that take one, such as {@code hasRootBean(..)} and
+     * {@code hasRootBeanClass(..)}, only compare it.
      *
      * @param violations the violations; may be {@code null}.
      * @return an assertion on {@code violations}.

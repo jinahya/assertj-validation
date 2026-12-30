@@ -104,7 +104,8 @@ class ConstraintViolationAssert_Constraint_Test {
 
         Class<? extends Payload>[] payload() default {};
 
-        class Validator implements ConstraintValidator<ValidOwnName, String> {
+        class Validator
+                implements ConstraintValidator<ValidOwnName, String> {
 
             @Override
             public boolean isValid(final String value, final ConstraintValidatorContext context) {
@@ -232,7 +233,8 @@ class ConstraintViolationAssert_Constraint_Test {
         final jakarta.validation.metadata.ConstraintDescriptor<?> descriptor =
                 mock(jakarta.validation.metadata.ConstraintDescriptor.class);
         when(descriptor.getAnnotation()).thenReturn(null);
-        when(noAnnotation.getConstraintDescriptor()).thenReturn((jakarta.validation.metadata.ConstraintDescriptor) descriptor);
+        when(noAnnotation.getConstraintDescriptor()).thenReturn(
+                (jakarta.validation.metadata.ConstraintDescriptor) descriptor);
         assertThatThrownBy(() -> assertThatConstraintViolation(noAnnotation).hasConstraint(NotBlank.class))
                 .isInstanceOf(AssertionError.class)
                 .hasMessageStartingWith("[constraint]");

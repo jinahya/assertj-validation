@@ -43,16 +43,17 @@ import java.util.stream.Collectors;
  * Failure messages of this module's assertions.
  * <p>
  * Each message that is not assertj-core's own is created by a {@code shouldXxx(..)} method, as an
- * {@link ErrorMessageFactory} for {@link AbstractAssert}'s {@code assertionError(..)}, so that its arguments are formatted
- * with the assertion's {@link Representation}, as in assertj-core's own messages. The factories are package-private on
- * purpose; see the analysis of issue #35.
+ * {@link ErrorMessageFactory} for {@link AbstractAssert}'s {@code assertionError(..)}, so that its arguments are
+ * formatted with the assertion's {@link Representation}, as in assertj-core's own messages. The factories are
+ * package-private on purpose; see the analysis of issue #35.
  */
 final class ValidationAssertMessages {
 
     /**
      * A message with access to {@link BasicErrorMessageFactory}'s protected {@code unquotedString(..)}.
      */
-    private static final class Message extends BasicErrorMessageFactory {
+    private static final class Message
+            extends BasicErrorMessageFactory {
 
         private static CharSequence unquoted(final String string) {
             return unquotedString(string);

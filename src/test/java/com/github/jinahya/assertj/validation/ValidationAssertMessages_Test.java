@@ -259,7 +259,8 @@ class ValidationAssertMessages_Test {
     void shouldHaveParameterAt__() {
         assertThat(ValidationAssertMessages.shouldHaveParameterAt(2, "greet", 2)
                            .create(new TextDescription(""), STANDARD))
-                .isEqualTo(String.format("%nExpecting a parameter at index 2 of%n  \"greet\"%nbut it has 2 parameter(s)"));
+                .isEqualTo(
+                        String.format("%nExpecting a parameter at index 2 of%n  \"greet\"%nbut it has 2 parameter(s)"));
     }
 
     @DisplayName("shouldHaveNodeAt(..) renders its exact wording, with the path by its own string")

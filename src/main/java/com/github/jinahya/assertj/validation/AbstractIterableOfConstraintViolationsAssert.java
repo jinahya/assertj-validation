@@ -250,7 +250,8 @@ public abstract class AbstractIterableOfConstraintViolationsAssert<
                 final List<ConstraintViolation<T>> matches = matching(violations, Violations.on(path, constraint));
                 if (matches.size() != 1) {
                     throw assertionError(
-                            ValidationAssertMessages.shouldHaveSingleViolationOn(path, constraint, matches, violations));
+                            ValidationAssertMessages.shouldHaveSingleViolationOn(path, constraint, matches,
+                                                                                 violations));
                 }
                 return matches.get(0);
             }, factory);
@@ -260,8 +261,8 @@ public abstract class AbstractIterableOfConstraintViolationsAssert<
     }
 
     /**
-     * Navigates to the only one of the {@code actual} violations on specified property path, returning an assertion
-     * for it which carries this assertion's description, representation and overriding error message.
+     * Navigates to the only one of the {@code actual} violations on specified property path, returning an assertion for
+     * it which carries this assertion's description, representation and overriding error message.
      * {@snippet lang = "java" id = "violationOn":
      * assertThatConstraintViolations(violations)
      *         .violationOn("name")

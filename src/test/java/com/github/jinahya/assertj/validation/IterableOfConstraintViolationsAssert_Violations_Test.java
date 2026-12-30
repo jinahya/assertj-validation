@@ -339,6 +339,8 @@ class IterableOfConstraintViolationsAssert_Violations_Test {
     }
 
     @FunctionalInterface
-    interface ThrowingCallable extends org.assertj.core.api.ThrowableAssert.ThrowingCallable {
+    interface ThrowingCallable
+            extends org.assertj.core.api.ThrowableAssert.ThrowingCallable {
+
     }
 }

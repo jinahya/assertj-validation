@@ -44,7 +44,14 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import static com.github.jinahya.assertj.validation.ValidationAssertions.*;
+import static com.github.jinahya.assertj.validation.ValidationAssertions.assertThatBean;
+import static com.github.jinahya.assertj.validation.ValidationAssertions.assertThatBeanDescriptor;
+import static com.github.jinahya.assertj.validation.ValidationAssertions.assertThatConstraintViolation;
+import static com.github.jinahya.assertj.validation.ValidationAssertions.assertThatConstraintViolationException;
+import static com.github.jinahya.assertj.validation.ValidationAssertions.assertThatConstraintViolations;
+import static com.github.jinahya.assertj.validation.ValidationAssertions.assertThatConstructor;
+import static com.github.jinahya.assertj.validation.ValidationAssertions.assertThatPath;
+import static com.github.jinahya.assertj.validation.ValidationAssertions.assertThatProperty;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -54,8 +61,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * Each example of the README is preceded by {@code <!-- snippet: id -->}, and its code is the region {@code id} here,
  * between {@code // @start region=id} and {@code // @end region=id}, compared line by line after removing the common
  * indentation and trailing whitespace. An {@code import} line of an example is not part of a region, since imports
- * can't be inside a method; it must be one of this file's imports instead. Change an example in both places, or
- * {@link #readmeShowsTheExamplesAsTheyAreHere()} fails.
+ * can't be inside a method; it must be one of this file's imports instead, or, for a wildcard import, this file must
+ * import from the same class or package, as an IDE's import optimization leaves it. Change an example in both places,
+ * or {@link #readmeShowsTheExamplesAsTheyAreHere()} fails.
  */
 @SuppressWarnings({
         "java:S1481", // unused local variables of the examples
@@ -159,7 +167,8 @@ class Readme_Examples_Test {
             "src/test/java/" + Readme_Examples_Test.class.getName().replace('.', '/') + ".java");
 
     private static final Pattern README_SNIPPET = Pattern.compile(
-            "<!-- snippet: ([\\w-]+) -->[ \\t]*\\R```java[ \\t]*\\R(.*?)^```[ \\t]*$", Pattern.DOTALL | Pattern.MULTILINE);
+            "<!-- snippet: ([\\w-]+) -->[ \\t]*\\R```java[ \\t]*\\R(.*?)^```[ \\t]*$",
+            Pattern.DOTALL | Pattern.MULTILINE);
 
     /**
      * An opening fence of a Java block, marked or not, with backticks or tildes.
@@ -168,7 +177,8 @@ class Readme_Examples_Test {
             "^[ \\t]{0,3}(```|~~~)[ \\t]*java[ \\t]*$", Pattern.MULTILINE);
 
     private static final Pattern SOURCE_REGION = Pattern.compile(
-            "^[ \\t]*// @start region=([\\w-]+)\\R(.*?)^[ \\t]*// @end region=\\1$", Pattern.DOTALL | Pattern.MULTILINE);
+            "^[ \\t]*// @start region=([\\w-]+)\\R(.*?)^[ \\t]*// @end region=\\1$",
+            Pattern.DOTALL | Pattern.MULTILINE);
 
     @DisplayName("the README shows each example as it is here, and no other")
     @Test
@@ -186,13 +196,31 @@ class Readme_Examples_Test {
             final var code = new ArrayList<String>();
             for (final var line : lines) {
                 if (line.strip().startsWith("import ")) {
-                    assertThat(imports).as("imports of this test, for README snippet %s", id).contains(line.strip());
+                    assertThat(imports)
+                            .as("imports of this test, for README snippet %s", id)
+                            .anySatisfy(i -> assertThat(imports(i, line.strip())).isTrue());
                 } else {
                     code.add(line);
                 }
             }
             assertThat(normalize(code)).as("README snippet %s", id).isEqualTo(normalize(regions.get(id)));
         });
+    }
+
+    /**
+     * Tells whether specified import of this file covers specified import of the README: the same, or, for a README
+     * wildcard import such as {@code import static a.B.*;}, an import from the same class or package.
+     */
+    private static boolean imports(final String source, final String readme) {
+        if (source.equals(readme)) {
+            return true;
+        }
+        if (!readme.endsWith(".*;")) {
+            return false;
+        }
+        final var prefix = readme.substring(0, readme.length() - 2); // "import static a.B."
+        final var member = source.startsWith(prefix) ? source.substring(prefix.length()) : "";
+        return !member.isEmpty() && member.indexOf('.') == -1;
     }
 
     private static Map<String, List<String>> matches(final Matcher matcher) {

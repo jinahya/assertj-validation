@@ -82,8 +82,8 @@ class User_AttributeComparator_Test {
     }
 
     /**
-     * Returns the last node of the path of the only violation of specified property of an {@link Indexed}, which has
-     * an index, or a key.
+     * Returns the last node of the path of the only violation of specified property of an {@link Indexed}, which has an
+     * index, or a key.
      */
     private static Path.Node lastNode(final String property) {
         Path.Node last = null;

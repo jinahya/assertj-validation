@@ -34,6 +34,7 @@ import org.assertj.core.api.InstanceOfAssertFactories;
 import org.assertj.core.api.ObjectArrayAssert;
 import org.assertj.core.api.ObjectAssert;
 
+import java.lang.annotation.Annotation;
 import java.util.Objects;
 import java.util.function.Function;
 
@@ -589,6 +590,45 @@ public abstract class AbstractConstraintViolationAssert<
         Objects.requireNonNull(expectedRootBeanClass, "expectedRootBeanClass is null");
         ValidationAssertMessages.describedAsAttribute(extractingRootBeanClass(), "rootBeanClass")
                 .isEqualTo(expectedRootBeanClass);
+        return myself;
+    }
+
+    // ------------------------------------------------------------------------------------------------------ constraint
+
+    /**
+     * Verifies that the constraint reported by the {@code actual} violation is exactly of specified annotation type,
+     * i.e., that its {@link ConstraintViolation#getConstraintDescriptor() constraintDescriptor}'s
+     * {@link ConstraintDescriptor#getAnnotation() annotation} is of {@code expectedConstraint}.
+     * {@snippet lang = "java" id = "hasConstraint":
+     * assertThatConstraintViolation(violation).hasConstraint(NotBlank.class);
+     *}
+     * <p>
+     * The type is the one of the constraint that was reported, compared exactly:
+     * <ul>
+     *   <li>A constraint declared in a repeatable annotation's container is reported as itself: a violation of a
+     *   constraint in {@code @Size.List} matches {@code Size.class}, not {@code Size.List.class}.</li>
+     *   <li>A violation reported by a composing constraint matches the composing annotation's type: a {@code @NotNull}
+     *   composing {@code @ValidName} matches {@code NotNull.class}, not {@code ValidName.class}. The Jakarta Validation
+     *   API gives no way back from a composing constraint to the one it composes.</li>
+     *   <li>A composed constraint annotated with {@link jakarta.validation.ReportAsSingleViolation}, or one whose own
+     *   validator fails, is reported as itself, and matches the composed annotation's type.</li>
+     * </ul>
+     *
+     * @param expectedConstraint the expected annotation type of the reported constraint.
+     * @return this assertion object.
+     * @throws AssertionError when the {@code actual} is {@code null}, or the reported constraint is not of
+     *                        {@code expectedConstraint}.
+     * @see ConstraintViolation#getConstraintDescriptor()
+     * @see ConstraintDescriptor#getAnnotation()
+     */
+    public SELF hasConstraint(final Class<? extends Annotation> expectedConstraint) {
+        Objects.requireNonNull(expectedConstraint, "expectedConstraint is null");
+        ValidationAssertMessages.describedAsAttribute(
+                        isNotNull().extracting(Violations::constraintTypeOf,
+                                               InstanceOfAssertFactories.CLASS),
+                        "constraint"
+                )
+                .isEqualTo(expectedConstraint);
         return myself;
     }
 }

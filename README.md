@@ -103,6 +103,7 @@ All entry points are static methods of `ValidationAssertions`. As in AssertJ, `V
 `then…` (`thenBean(user).isValid()`), and a test class may implement `WithValidationAssertions` instead of importing
 them.
 
+<!-- snippet: usages -->
 ```java
 import static com.github.jinahya.assertj.validation.ValidationAssertions.*;
 
@@ -152,6 +153,7 @@ expected to be empty but contains 1 element(s)
 With nothing configured, each assertion builds a `ValidatorFactory` and closes it before returning. A suite which
 minds the cost hands in its own, which the assertions use but never close:
 
+<!-- snippet: validators -->
 ```java
 try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
     assertThatBean(user).usingValidatorFactory(factory).isValid();
@@ -163,6 +165,7 @@ try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
 
 Each assertion method can be intercepted by `SoftAssertions.proxy(..)`, so a failure is collected rather than thrown:
 
+<!-- snippet: soft-assertions -->
 ```java
 SoftAssertions softly = new SoftAssertions();
 softly.proxy(BeanAssert.class, Object.class, user).isValid();
@@ -170,10 +173,11 @@ softly.proxy(BeanAssert.class, Object.class, user).hasValidProperty("age");
 softly.assertAll(); // reports both
 ```
 
-On AssertJ 3.x and 4.0.0-M1, a chain which *navigates* into a nested assertion, e.g. `extractingPropertyPath()` or
-`extractingNode(0)`, is not a soft chain: released AssertJ re-proxies only the results of its own navigation methods.
+On AssertJ 3.x and 4.0.0-M1, a chain which *navigates* into a nested assertion, e.g. `extractingPropertyPath()`,
+`extractingNode(0)` or `violationOn("name")`, is not a soft chain: released AssertJ re-proxies only the results of its own navigation methods.
 Wrap such a chain in `check(..)`, which collects its first failure and lets the next check run:
 
+<!-- snippet: soft-navigation -->
 ```java
 softly.check(() -> assertThatConstraintViolation(violation).extractingPropertyPath().hasSize(1));
 ```

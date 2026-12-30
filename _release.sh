@@ -11,6 +11,9 @@
 #   7. git push origin main develop <release>
 #   then deploy the tag: ./mvnw -Pcentral-releases clean deploy
 #
+# Once the release is on Maven Central, move japicmp.oldVersion in pom.xml to it, on develop, and drop any
+# exclusion of an intended break that the release carries, so that the API is checked against the latest release.
+#
 # Versions are passed to the release plugin as -DreleaseVersion / -DdevelopmentVersion.
 # They default to the release plugin's own rule: develop's pom.xml is x.y.z-SNAPSHOT,
 # so <release> = x.y.z and develop moves on to x.y.(z+1)-SNAPSHOT. For a minor or

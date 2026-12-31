@@ -255,8 +255,8 @@ final class ValidationAssertMessages {
      * Creates a message for a validation whose violations are not as expected: some where none is expected, or none
      * where some are expected.
      *
-     * @param subject       what was validated, as pairs of a label and a value, e.g. {@code "actual", actual}; each pair
-     *                      is shown on a line of its own, the labels aligned, the values formatted with the
+     * @param subject       what was validated, as pairs of a label and a value, e.g. {@code "actual", actual}; each
+     *                      pair is shown on a line of its own, the labels aligned, the values formatted with the
      *                      representation.
      * @param groups        the targeted groups.
      * @param expectedEmpty {@code true} when no violation is expected; {@code false} when some are.
@@ -276,7 +276,7 @@ final class ValidationAssertMessages {
         }
         final StringBuilder format = new StringBuilder(
                 expectedEmpty ? "%nExpecting no constraint violation while validating"
-                              : "%nExpecting a constraint violation while validating");
+                        : "%nExpecting a constraint violation while validating");
         final List<Object> arguments = new ArrayList<>();
         for (int i = 0; i < subject.length; i += 2) {
             // the label is text, not a value: it goes in the format, not through the representation, its '%' escaped

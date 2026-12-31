@@ -218,8 +218,8 @@ public abstract class AbstractValidationAssert<SELF extends AbstractValidationAs
      * The consumer is called <em>before</em> the check, with an unmodifiable view, as
      * {@link #acceptViolations(Consumer, Set)} does.
      * <p>
-     * The failure is raised by {@code assertionError(..)}, so it honours what the caller configured on this
-     * assertion object: a description set with {@code as(...)} prefixes the message, and a message set with
+     * The failure is raised by {@code assertionError(..)}, so it honours what the caller configured on this assertion
+     * object: a description set with {@code as(...)} prefixes the message, and a message set with
      * {@code withFailMessage(...)} or {@code overridingErrorMessage(...)}, eager or lazy, replaces the default one. The
      * values of {@code subject}, and the groups, are formatted with this assertion object's representation.
      *

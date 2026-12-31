@@ -220,8 +220,8 @@ class ValidationAssertMessages_Test {
     void shouldBeValid__ExpectedEmpty() {
         final var violation = nameViolation();
         assertThat(ValidationAssertMessages
-                           .shouldBeValid(new Object[] {"actual", "x", "property", "name"},
-                                          new Class<?>[] {Bean.class}, true, List.of(violation))
+                           .shouldBeValid(new Object[]{"actual", "x", "property", "name"},
+                                          new Class<?>[]{Bean.class}, true, List.of(violation))
                            .create(new TextDescription(""), STANDARD))
                 .isEqualTo(String.format(
                         "%nExpecting no constraint violation while validating%n  actual  : \"x\"%n"
@@ -233,7 +233,7 @@ class ValidationAssertMessages_Test {
     @Test
     void shouldBeValid__ExpectedNotEmpty() {
         assertThat(ValidationAssertMessages
-                           .shouldBeValid(new Object[] {"actual", 1}, new Class<?>[0], false, List.of())
+                           .shouldBeValid(new Object[]{"actual", 1}, new Class<?>[0], false, List.of())
                            .create(new TextDescription(""), STANDARD))
                 .isEqualTo(String.format(
                         "%nExpecting a constraint violation while validating%n  actual: 1%n"
@@ -244,7 +244,7 @@ class ValidationAssertMessages_Test {
     @Test
     void shouldBeValid__Percent() {
         assertThat(ValidationAssertMessages
-                           .shouldBeValid(new Object[] {"100%", "%d"}, new Class<?>[0], false, List.of())
+                           .shouldBeValid(new Object[]{"100%", "%d"}, new Class<?>[0], false, List.of())
                            .create(new TextDescription(""), STANDARD))
                 .contains("100%: \"%d\"");
     }
@@ -253,7 +253,7 @@ class ValidationAssertMessages_Test {
     @Test
     void shouldBeValid__OddSubject() {
         assertThatThrownBy(() -> ValidationAssertMessages
-                .shouldBeValid(new Object[] {"actual"}, new Class<?>[0], false, List.of()))
+                .shouldBeValid(new Object[]{"actual"}, new Class<?>[0], false, List.of()))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

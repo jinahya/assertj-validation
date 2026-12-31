@@ -5,7 +5,7 @@
   <parent>
     <groupId>io.github.jinahya</groupId>
     <artifactId>jinahya-parent</artifactId>
-    <version>1.1.4</version>
+    <version>1.1.7</version>
   </parent>
 
   <groupId>io.github.jinahya</groupId>
@@ -53,7 +53,7 @@
     <maven.compiler.testTarget>${maven.compiler.testSource}</maven.compiler.testTarget>
     <maven.compiler.testRelease>${maven.compiler.testSource}</maven.compiler.testRelease>
     <version.maven.compiler>3.16.0</version.maven.compiler>
-    <version.maven.surefire>3.6.1</version.maven.surefire>
+    <version.maven.surefire>3.7.0</version.maven.surefire>
     <version.maven.failsafe>${version.maven.surefire}</version.maven.failsafe>
     <!-- pinned here: neither jinahya-parent nor its parents manage it, so Maven would otherwise warn and fall back to
          the version its lifecycle happens to bind -->
@@ -85,7 +85,7 @@
     <!-- https://hibernate.org/validator/releases/ -->
     <!-- https://docs.jboss.org/hibernate/validator/9.0/reference/en-US/html_single/#validator-gettingstarted-uel -->
     <!-- hibernate-validator: 9 / expressly: 6 -->
-    <version.org.hibernate.validator>9.1.4.Final</version.org.hibernate.validator>
+    <version.org.hibernate.validator>9.2.0.Final</version.org.hibernate.validator>
     <!-- https://central.sonatype.com/artifact/org.glassfish.expressly/expressly -->
     <version.org.glassfish.expressly>6.0.0</version.org.glassfish.expressly>
     <!-- the jinahya-validation test utilities for the active generation, jinahya-validation-*-NN; test-scope only,
@@ -97,21 +97,21 @@
     <!-- https://central.sonatype.com/artifact/io.github.jinahya/jinahya-validation-utils-11/versions -->
     <version.io.github.jinahya.jinahya-validation>0.0.4</version.io.github.jinahya.jinahya-validation>
 
-    <version.ch.qos.logback>1.6.5</version.ch.qos.logback>
+    <version.ch.qos.logback>1.6.10</version.ch.qos.logback>
     <!-- the other API this module extends, compiled against at 3.x: the line every consumer can run, and the one this
          module's main classes are built on. 4.x is the target — 4.0.0-M1 is binary incompatible with 3.x, yet not in
          the members this module calls, so a jar built on 3.x runs on either — and the assertj-4 profile tests it.
          Move the default to 4.x once 4.0.0 is released; until then versions:display-property-updates offers only
          3.x, since ignoredVersions hides the milestones. -->
     <version.org.assertj>3.27.7</version.org.assertj>
-    <!-- held at 5.x until Mockito moves. mockito-junit-jupiter 5.24.0 still declares junit-jupiter-api 5.13.4,
+    <!-- held at 5.x until Mockito moves. mockito-junit-jupiter 5.25.0 still declares junit-jupiter-api 5.13.4,
          so junit-bom 6.x does not update Mockito's JUnit integration, it overrides it: the BOM pulls the API up
          to 6.x under a Mockito artifact built and tested against 5.x. It passes here only because these tests
          use Mockito through Mockito.spy/when and never MockitoExtension, which is the surface that would break
          first — a thin reason to run an unsupported pairing. versions:display-property-updates goes on offering
          6.x on purpose; take it once mockito-junit-jupiter declares junit-jupiter-api 6. -->
     <version.org.junit>5.14.4</version.org.junit>
-    <version.org.mockito>5.24.0</version.org.mockito>
+    <version.org.mockito>5.25.0</version.org.mockito>
     <!-- test-scope only, and on the annotation processor path of the test compilation alone; see <build> -->
     <version.org.projectlombok>1.18.48</version.org.projectlombok>
   </properties>
@@ -564,7 +564,7 @@
         <version.jakarta.jakartaee-bom>10.0.0</version.jakarta.jakartaee-bom>
         <jakarta.ee.generation>10</jakarta.ee.generation>
         <jakarta.validation.spec.version>3.0</jakarta.validation.spec.version>
-        <version.org.hibernate.validator>8.0.5.Final</version.org.hibernate.validator>
+        <version.org.hibernate.validator>8.0.6.Final</version.org.hibernate.validator>
         <version.org.glassfish.expressly>5.0.0</version.org.glassfish.expressly>
       </properties>
       <build>

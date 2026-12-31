@@ -41,7 +41,7 @@ For Jakarta EE 11, e.g.,
 <dependency>
   <groupId>org.hibernate.validator</groupId>
   <artifactId>hibernate-validator</artifactId>
-  <version>9.1.4.Final</version>
+  <version>9.2.0.Final</version>
   <scope>test</scope>
 </dependency>
 <dependency>
